@@ -10,6 +10,7 @@ function makeEvent(overrides: Partial<CalendarEvent> & { id: string }): Calendar
     title: 'Test',
     start_at: '2026-06-15T09:00',
     duration_minutes: 60,
+    color: '#6366f1',
     created_at: '2026-06-15T00:00:00',
     updated_at: '2026-06-15T00:00:00',
     ...overrides,

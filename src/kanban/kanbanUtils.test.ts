@@ -9,6 +9,7 @@ function makeTask(overrides: Partial<Task> & { id: string }): Task {
     column_id: 'todo',
     due_date: undefined,
     position: 1000,
+    tags: [],
     created_at: '2026-06-15T00:00:00',
     updated_at: '2026-06-15T00:00:00',
     ...overrides,

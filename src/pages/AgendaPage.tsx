@@ -20,9 +20,25 @@ type FormData = {
   date: string
   time: string
   duration_minutes: number
+  color: string
 }
 
 const DAY_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
+const HOUR_H = 60 // px per hour = 1px per minute
+
+const COLOR_PALETTE = [
+  '#6366f1', '#8b5cf6', '#ec4899', '#ef4444',
+  '#f97316', '#eab308', '#22c55e', '#14b8a6',
+  '#0ea5e9', '#3b82f6', '#64748b', '#a16207',
+]
+
+function computeEndTime(startTime: string, durationMin: number): string {
+  const [h, m] = startTime.split(':').map(Number)
+  const endMin = h * 60 + m + durationMin
+  const eh = Math.floor(endMin / 60) % 24
+  const em = endMin % 60
+  return `${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`
+}
 
 function EventForm({
   initial, onSave, onClose,
@@ -34,14 +50,23 @@ function EventForm({
   const existingDate = initial?.start_at?.slice(0, 10) ?? initial?.defaultDate ?? todayISO()
   const existingTime = initial?.start_at?.slice(11, 16) ?? '09:00'
 
+  const [durationMode, setDurationMode] = useState<'minutes' | 'end_time'>('minutes')
   const [form, setForm] = useState<FormData>({
     title:            initial?.title ?? '',
     note:             initial?.note ?? '',
     date:             existingDate,
     time:             existingTime,
     duration_minutes: initial?.duration_minutes ?? 60,
+    color:            initial?.color ?? '#6366f1',
   })
   const [saving, setSaving] = useState(false)
+
+  function handleEndTimeChange(et: string) {
+    const [sh, sm] = form.time.split(':').map(Number)
+    const [eh, em] = et.split(':').map(Number)
+    const duration = Math.max((eh * 60 + em) - (sh * 60 + sm), 1)
+    setForm(f => ({ ...f, duration_minutes: duration }))
+  }
 
   async function handleSave() {
     if (!form.title.trim()) return
@@ -55,9 +80,11 @@ function EventForm({
       <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
-            {initial?.id ? 'Modifier l\'événement' : 'Nouvel événement'}
+            {initial?.id ? "Modifier l'événement" : 'Nouvel événement'}
           </h2>
-          <button onClick={onClose} className="text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400"><X size={16} /></button>
+          <button onClick={onClose} className="text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400">
+            <X size={16} />
+          </button>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -84,13 +111,53 @@ function EventForm({
               />
             </label>
           </div>
-          <label className="text-xs text-gray-500 dark:text-zinc-400">
-            Durée (minutes)
-            <input type="number" min={1} max={1440} value={form.duration_minutes}
-              onChange={(e) => setForm(f => ({ ...f, duration_minutes: Number(e.target.value) }))}
-              className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
-            />
-          </label>
+
+          {/* Duration mode toggle */}
+          <div>
+            <div className="flex gap-1 mb-1.5">
+              {(['minutes', 'end_time'] as const).map(mode => (
+                <button key={mode} type="button"
+                  onClick={() => setDurationMode(mode)}
+                  className={`text-xs px-2.5 py-1 rounded-md transition-colors ${
+                    durationMode === mode ? 'bg-[#6366f1] text-white' : 'text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300'
+                  }`}>
+                  {mode === 'minutes' ? 'Durée (min)' : 'Heure de fin'}
+                </button>
+              ))}
+            </div>
+            {durationMode === 'minutes' ? (
+              <input type="number" min={1} max={1440} value={form.duration_minutes}
+                onChange={(e) => setForm(f => ({ ...f, duration_minutes: Math.max(1, Number(e.target.value)) }))}
+                className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
+              />
+            ) : (
+              <input type="time"
+                value={computeEndTime(form.time, form.duration_minutes)}
+                onChange={(e) => handleEndTimeChange(e.target.value)}
+                className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
+              />
+            )}
+            <p className="text-[11px] text-gray-400 dark:text-zinc-500 mt-1">
+              {formatDuration(form.duration_minutes)} — se termine à {computeEndTime(form.time, form.duration_minutes)}
+            </p>
+          </div>
+
+          {/* Color picker */}
+          <div>
+            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1.5">Couleur</p>
+            <div className="flex flex-wrap gap-2">
+              {COLOR_PALETTE.map(c => (
+                <button key={c} type="button"
+                  onClick={() => setForm(f => ({ ...f, color: c }))}
+                  style={{ backgroundColor: c }}
+                  className={`w-6 h-6 rounded-full transition-transform ${
+                    form.color === c ? 'ring-2 ring-offset-2 ring-gray-400 dark:ring-zinc-500 scale-110' : 'hover:scale-110'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
           <textarea placeholder="Note (optionnelle)"
             value={form.note}
             onChange={(e) => setForm(f => ({ ...f, note: e.target.value }))}
@@ -121,22 +188,61 @@ function EventChip({
   onEdit: (e: CalendarEvent) => void
   onDelete: (e: CalendarEvent) => void
 }) {
+  const c = event.color || '#6366f1'
   return (
-    <div className="group flex items-start gap-1.5 bg-[#6366f1]/10 border border-[#6366f1]/20
-      rounded-md px-2 py-1 text-xs">
+    <div className="group flex items-start gap-1.5 rounded-md px-2 py-1 text-xs border"
+      style={{ backgroundColor: `${c}18`, borderColor: `${c}40` }}>
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-[#4f46e5] truncate">{event.title}</p>
-        <p className="text-[#6366f1]/60 flex items-center gap-0.5">
+        <p className="font-medium truncate" style={{ color: c }}>{event.title}</p>
+        <p className="flex items-center gap-0.5" style={{ color: `${c}99` }}>
           <Clock size={9} />
           {eventTime(event)} → {endTime(event)}
-          <span className="ml-1 text-[#6366f1]/40">({formatDuration(event.duration_minutes)})</span>
+          <span className="ml-1" style={{ color: `${c}66` }}>({formatDuration(event.duration_minutes)})</span>
         </p>
       </div>
       <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button onClick={() => onEdit(event)}
-          className="p-0.5 text-[#6366f1]/40 hover:text-[#6366f1]"><Pencil size={10} /></button>
-        <button onClick={() => onDelete(event)}
-          className="p-0.5 text-[#6366f1]/40 hover:text-red-400"><Trash2 size={10} /></button>
+        <button onClick={() => onEdit(event)} className="p-0.5 hover:opacity-80" style={{ color: c }}>
+          <Pencil size={10} />
+        </button>
+        <button onClick={() => onDelete(event)} className="p-0.5 text-red-400 hover:text-red-500">
+          <Trash2 size={10} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function EventBlock({
+  event, onEdit, onDelete,
+}: {
+  event: CalendarEvent
+  onEdit: (e: CalendarEvent) => void
+  onDelete: (e: CalendarEvent) => void
+}) {
+  const start = new Date(event.start_at)
+  const startMin = start.getHours() * 60 + start.getMinutes()
+  const height = Math.max(event.duration_minutes, 20)
+  const c = event.color || '#6366f1'
+
+  return (
+    <div
+      style={{ top: startMin, height, backgroundColor: c }}
+      className="absolute inset-x-0.5 rounded text-white text-[10px] p-1 overflow-hidden z-10 group cursor-default"
+      onClick={e => e.stopPropagation()}
+    >
+      <p className="font-medium truncate leading-tight">{event.title}</p>
+      {event.duration_minutes >= 30 && (
+        <p className="text-white/75 text-[9px] mt-0.5 leading-tight">
+          {eventTime(event)} → {endTime(event)}
+        </p>
+      )}
+      <div className="absolute top-0.5 right-0.5 hidden group-hover:flex gap-0.5 bg-black/20 rounded px-0.5">
+        <button onClick={() => onEdit(event)} className="p-0.5 text-white/80 hover:text-white">
+          <Pencil size={8} />
+        </button>
+        <button onClick={() => onDelete(event)} className="p-0.5 text-white/80 hover:text-red-200">
+          <Trash2 size={8} />
+        </button>
       </div>
     </div>
   )
@@ -152,36 +258,71 @@ function WeekView({
   onEdit: (e: CalendarEvent) => void
   onDelete: (e: CalendarEvent) => void
 }) {
+  const TOTAL_H = 24 * HOUR_H
+
   return (
-    <div className="grid grid-cols-7 gap-1 flex-1 overflow-y-auto">
-      {weekDays.map((day, i) => {
-        const dayEvents = eventsForDay(events, day)
-        const isToday = day === today
-        const [, , d] = day.split('-')
-        return (
-          <div key={day} className="flex flex-col min-h-[120px]">
-            <div className={`text-center py-1.5 rounded-lg mb-1 cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800
-              ${isToday ? 'bg-[#6366f1] text-white hover:bg-[#4f46e5] dark:hover:bg-[#4f46e5]' : ''}`}
+    <div className="flex flex-col flex-1 overflow-hidden">
+      {/* Day headers */}
+      <div className="flex shrink-0 pb-2 border-b border-gray-100 dark:border-zinc-800 mb-1">
+        <div className="w-10 shrink-0" />
+        {weekDays.map((day, i) => {
+          const isToday = day === today
+          const [,, d] = day.split('-')
+          return (
+            <div key={day}
+              className={`flex-1 flex flex-col items-center py-1 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors
+                ${isToday ? 'bg-[#6366f1]/5 dark:bg-[#6366f1]/10' : ''}`}
               onClick={() => onDayClick(day)}>
-              <p className={`text-[10px] uppercase ${isToday ? 'text-white/70' : 'text-gray-400 dark:text-zinc-500'}`}>
+              <p className={`text-[10px] uppercase ${isToday ? 'text-[#6366f1]/70' : 'text-gray-400 dark:text-zinc-500'}`}>
                 {DAY_LABELS[i]}
               </p>
-              <p className={`text-sm font-semibold ${isToday ? 'text-white' : 'text-gray-700 dark:text-zinc-200'}`}>
+              <span className={`text-sm font-semibold w-7 h-7 rounded-full flex items-center justify-center mt-0.5
+                ${isToday ? 'bg-[#6366f1] text-white' : 'text-gray-700 dark:text-zinc-200'}`}>
                 {parseInt(d)}
-              </p>
+              </span>
             </div>
-            <div className="flex flex-col gap-1 flex-1">
-              {dayEvents.map(e => (
-                <EventChip key={e.id} event={e} onEdit={onEdit} onDelete={onDelete} />
-              ))}
-              <button onClick={() => onDayClick(day)}
-                className="text-[10px] text-gray-300 dark:text-zinc-600 hover:text-[#6366f1] text-left px-1 mt-auto">
-                + ajouter
-              </button>
-            </div>
+          )
+        })}
+      </div>
+
+      {/* Scrollable time grid */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="flex" style={{ height: `${TOTAL_H}px` }}>
+          {/* Hour labels */}
+          <div className="w-10 shrink-0 relative select-none">
+            {Array.from({ length: 24 }, (_, h) => (
+              <div key={h}
+                style={{ top: h * HOUR_H - 6 }}
+                className="absolute right-2 text-[9px] text-gray-300 dark:text-zinc-600 leading-none">
+                {String(h).padStart(2, '0')}h
+              </div>
+            ))}
           </div>
-        )
-      })}
+
+          {/* Day columns */}
+          <div className="flex-1 flex gap-px relative">
+            {/* Hour lines */}
+            {Array.from({ length: 24 }, (_, h) => (
+              <div key={h}
+                className="absolute inset-x-0 border-t border-gray-100 dark:border-zinc-800/60 pointer-events-none"
+                style={{ top: h * HOUR_H }} />
+            ))}
+
+            {weekDays.map((day) => {
+              const dayEvents = eventsForDay(events, day)
+              return (
+                <div key={day}
+                  className="flex-1 relative cursor-pointer hover:bg-gray-50/50 dark:hover:bg-zinc-800/20 transition-colors"
+                  onClick={() => onDayClick(day)}>
+                  {dayEvents.map(e => (
+                    <EventBlock key={e.id} event={e} onEdit={onEdit} onDelete={onDelete} />
+                  ))}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -202,7 +343,6 @@ function MonthView({
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
-      {/* Grid */}
       <div className="grid grid-cols-7 gap-px flex-shrink-0">
         {DAY_LABELS.map(l => (
           <div key={l} className="text-center text-[10px] text-gray-400 dark:text-zinc-500 uppercase py-1">{l}</div>
@@ -225,7 +365,8 @@ function MonthView({
               <div className="mt-0.5 flex flex-col gap-0.5">
                 {dayEvents.slice(0, 2).map(e => (
                   <div key={e.id}
-                    className="text-[9px] bg-[#6366f1]/10 text-[#4f46e5] rounded px-1 truncate">
+                    className="text-[9px] rounded px-1 truncate text-white"
+                    style={{ backgroundColor: e.color || '#6366f1' }}>
                     {eventTime(e)} {e.title}
                   </div>
                 ))}
@@ -238,7 +379,6 @@ function MonthView({
         })}
       </div>
 
-      {/* Selected day detail */}
       {selectedDay && (
         <div className="mt-3 border-t border-gray-100 dark:border-zinc-800 pt-3 overflow-y-auto flex-1">
           <p className="text-xs font-medium text-gray-500 dark:text-zinc-400 mb-2">
@@ -311,26 +451,23 @@ export default function AgendaPage() {
 
   async function saveEvent(data: FormData) {
     const start_at = `${data.date}T${data.time}`
+    const payload = {
+      title: data.title,
+      note: data.note || null,
+      start_at,
+      duration_minutes: data.duration_minutes,
+      color: data.color,
+    }
     if (editingEvent) {
       const r = await api<{ event: CalendarEvent }>(`/api/events/${editingEvent.id}`, {
         method: 'PUT',
-        body: JSON.stringify({
-          title: data.title,
-          note: data.note || null,
-          start_at,
-          duration_minutes: data.duration_minutes,
-        }),
+        body: JSON.stringify(payload),
       })
       setEvents(prev => prev.map(e => e.id === editingEvent.id ? r.event : e))
     } else {
       const r = await api<{ event: CalendarEvent }>('/api/events', {
         method: 'POST',
-        body: JSON.stringify({
-          title: data.title,
-          note: data.note || null,
-          start_at,
-          duration_minutes: data.duration_minutes,
-        }),
+        body: JSON.stringify(payload),
       })
       setEvents(prev => [...prev, r.event].sort((a, b) => a.start_at.localeCompare(b.start_at)))
     }

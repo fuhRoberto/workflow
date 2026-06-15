@@ -16,6 +16,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
       note?: string | null
       start_at?: string
       duration_minutes?: number
+      color?: string
     }
 
     if (body.start_at && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(body.start_at))
@@ -31,7 +32,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
 
     const event = await env.DB.prepare(
       `UPDATE events
-       SET title = ?, note = ?, start_at = ?, duration_minutes = ?, updated_at = datetime('now')
+       SET title = ?, note = ?, start_at = ?, duration_minutes = ?, color = ?, updated_at = datetime('now')
        WHERE id = ?
        RETURNING *`
     ).bind(
@@ -39,6 +40,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
       'note' in body ? (body.note?.trim() ?? null) : existing.note,
       body.start_at ?? existing.start_at,
       body.duration_minutes ?? existing.duration_minutes,
+      body.color ?? existing.color ?? '#6366f1',
       params.id
     ).first()
 

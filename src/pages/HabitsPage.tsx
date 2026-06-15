@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Plus, Flame, Trash2, ChevronDown, ChevronUp, Edit2, Bell } from 'lucide-react'
+import {
+  Plus, Flame, Trash2, ChevronDown, ChevronUp, Edit2, Bell, X,
+  Activity, Apple, Bike, BookOpen, Coffee, Code2, Dumbbell,
+  Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
+  Star, Sun, Target, Timer, Zap,
+  type LucideIcon,
+} from 'lucide-react'
 import type { Habit } from '../types'
 import {
   calculateCurrentStreak,
@@ -16,7 +22,35 @@ type FormData = {
   name: string
   frequency: 'daily' | 'weekly'
   reminder_time: string
+  icon: string
 }
+
+const PRESET_ICONS: { name: string; Icon: LucideIcon }[] = [
+  { name: 'Activity', Icon: Activity },
+  { name: 'Apple', Icon: Apple },
+  { name: 'Bike', Icon: Bike },
+  { name: 'BookOpen', Icon: BookOpen },
+  { name: 'Coffee', Icon: Coffee },
+  { name: 'Code2', Icon: Code2 },
+  { name: 'Dumbbell', Icon: Dumbbell },
+  { name: 'Flame', Icon: Flame },
+  { name: 'Heart', Icon: Heart },
+  { name: 'Leaf', Icon: Leaf },
+  { name: 'Moon', Icon: Moon },
+  { name: 'Music', Icon: Music },
+  { name: 'Pencil', Icon: Pencil },
+  { name: 'ShoppingCart', Icon: ShoppingCart },
+  { name: 'Smile', Icon: Smile },
+  { name: 'Star', Icon: Star },
+  { name: 'Sun', Icon: Sun },
+  { name: 'Target', Icon: Target },
+  { name: 'Timer', Icon: Timer },
+  { name: 'Zap', Icon: Zap },
+]
+
+const ICON_MAP: Record<string, LucideIcon> = Object.fromEntries(
+  PRESET_ICONS.map(({ name, Icon }) => [name, Icon])
+)
 
 function todayUTC(): string {
   return new Date().toISOString().slice(0, 10)
@@ -26,6 +60,35 @@ async function api<T>(url: string, opts?: RequestInit): Promise<T> {
   const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts })
   if (!res.ok) throw new Error(await res.text())
   return res.json() as Promise<T>
+}
+
+function StatCard({ label, value, sub }: { label: string; value: string; sub: string }) {
+  return (
+    <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl p-3">
+      <p className="text-xs text-gray-400 dark:text-zinc-500">{label}</p>
+      <p className="text-xl font-bold text-gray-900 dark:text-zinc-50 mt-0.5">{value}</p>
+      <p className="text-xs text-gray-400 dark:text-zinc-500">{sub}</p>
+    </div>
+  )
+}
+
+function GlobalStats({ habits, today }: { habits: HabitWithLogs[]; today: string }) {
+  if (habits.length === 0) return null
+  const doneToday = habits.filter(h => h.logs.includes(today)).length
+  const rate30 = Math.round(
+    habits.reduce((sum, h) => sum + completionRate(h.logs, 30, today), 0) / habits.length
+  )
+  const bestCurrentStreak = Math.max(0, ...habits.map(h => calculateCurrentStreak(h.logs, today)))
+  const recordStreak = Math.max(0, ...habits.map(h => calculateMaxStreak(h.logs)))
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <StatCard label="Aujourd'hui" value={`${doneToday}/${habits.length}`} sub="complétées" />
+      <StatCard label="Moyenne 30j" value={`${rate30}%`} sub="toutes habitudes" />
+      <StatCard label="Meilleure série" value={`${bestCurrentStreak}j`} sub="en cours" />
+      <StatCard label="Record" value={`${recordStreak}j`} sub="absolu" />
+    </div>
+  )
 }
 
 function BarChart({ logs, today }: { logs: string[]; today: string }) {
@@ -57,7 +120,7 @@ function MonthCalendar({ logs, today }: { logs: string[]; today: string }) {
   for (let d = 1; d <= daysInMonth; d++) cells.push(d)
 
   return (
-    <div className="mt-3">
+    <div className="mt-2">
       <p className="text-xs text-gray-400 dark:text-zinc-500 capitalize mb-2">{monthName}</p>
       <div className="grid grid-cols-7 gap-0.5 text-[10px] text-center">
         {['D','L','M','M','J','V','S'].map((l, i) => (
@@ -80,6 +143,83 @@ function MonthCalendar({ logs, today }: { logs: string[]; today: string }) {
   )
 }
 
+function YearGrid({ logs, today }: { logs: string[]; today: string }) {
+  const set = new Set(logs)
+  const start = new Date(today + 'T00:00:00Z')
+  start.setUTCDate(start.getUTCDate() - 52 * 7)
+  start.setUTCDate(start.getUTCDate() - start.getUTCDay())
+
+  const weeks: (string | null)[][] = []
+  for (let w = 0; w < 53; w++) {
+    const week: (string | null)[] = []
+    for (let d = 0; d < 7; d++) {
+      const date = new Date(start)
+      date.setUTCDate(start.getUTCDate() + w * 7 + d)
+      const ds = date.toISOString().slice(0, 10)
+      week.push(ds <= today ? ds : null)
+    }
+    weeks.push(week)
+  }
+
+  return (
+    <div className="mt-2">
+      <p className="text-xs text-gray-400 dark:text-zinc-500 mb-2">12 derniers mois</p>
+      <div className="flex gap-0.5 overflow-x-auto pb-1">
+        {weeks.map((week, wi) => (
+          <div key={wi} className="flex flex-col gap-0.5 shrink-0">
+            {week.map((ds, di) => (
+              <div
+                key={di}
+                title={ds ?? ''}
+                className={`w-2.5 h-2.5 rounded-sm ${
+                  ds === null ? 'opacity-0' :
+                  set.has(ds) ? 'bg-[#6366f1]' : 'bg-gray-100 dark:bg-zinc-700'
+                }`}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function HabitPopover({
+  logs, today, onClose,
+}: { logs: string[]; today: string; onClose: () => void }) {
+  const [view, setView] = useState<'month' | 'year'>('month')
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [onClose])
+
+  return (
+    <div ref={ref} className="absolute left-full top-0 ml-3 z-30 w-72 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl shadow-xl p-4">
+      {/* Left arrow pointing right toward the card */}
+      <div className="absolute -left-[7px] top-5 w-3 h-3 bg-white dark:bg-zinc-900 border-l border-b border-gray-100 dark:border-zinc-800 rotate-45" />
+      <div className="flex items-center gap-1 mb-3">
+        <button
+          onClick={() => setView('month')}
+          className={`text-xs px-2.5 py-1 rounded-md transition-colors ${view === 'month' ? 'bg-[#6366f1] text-white' : 'text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300'}`}
+        >Mois</button>
+        <button
+          onClick={() => setView('year')}
+          className={`text-xs px-2.5 py-1 rounded-md transition-colors ${view === 'year' ? 'bg-[#6366f1] text-white' : 'text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300'}`}
+        >Année</button>
+        <button onClick={onClose} className="ml-auto text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400">
+          <X size={14} />
+        </button>
+      </div>
+      {view === 'month' ? <MonthCalendar logs={logs} today={today} /> : <YearGrid logs={logs} today={today} />}
+    </div>
+  )
+}
+
 function HabitForm({
   initial, onSave, onClose,
 }: {
@@ -91,6 +231,7 @@ function HabitForm({
     name: initial?.name ?? '',
     frequency: (initial?.frequency as 'daily' | 'weekly') ?? 'daily',
     reminder_time: initial?.reminder_time ?? '',
+    icon: initial?.icon ?? '',
   })
   const [saving, setSaving] = useState(false)
 
@@ -105,7 +246,7 @@ function HabitForm({
       onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl">
         <h2 className="font-semibold text-base mb-4 text-gray-900 dark:text-zinc-50">
-          {initial?.id ? 'Modifier l\'habitude' : 'Nouvelle habitude'}
+          {initial?.id ? "Modifier l'habitude" : 'Nouvelle habitude'}
         </h2>
         <div className="flex flex-col gap-3">
           <input
@@ -116,6 +257,35 @@ function HabitForm({
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
             className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
+
+          <div>
+            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1.5">Icône (optionnel)</p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                onClick={() => setForm(f => ({ ...f, icon: '' }))}
+                className={`w-8 h-8 rounded-lg border flex items-center justify-center text-xs transition-colors ${
+                  form.icon === ''
+                    ? 'border-[#6366f1] bg-[#6366f1]/10 text-[#6366f1]'
+                    : 'border-gray-200 dark:border-zinc-700 text-gray-400 hover:border-gray-300 dark:hover:border-zinc-600'
+                }`}
+              >—</button>
+              {PRESET_ICONS.map(({ name, Icon }) => (
+                <button
+                  key={name}
+                  onClick={() => setForm(f => ({ ...f, icon: name }))}
+                  title={name}
+                  className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${
+                    form.icon === name
+                      ? 'border-[#6366f1] bg-[#6366f1]/10 text-[#6366f1]'
+                      : 'border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:border-gray-300 dark:hover:border-zinc-600'
+                  }`}
+                >
+                  <Icon size={14} />
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="flex gap-2">
             {(['daily', 'weekly'] as const).map((freq) => (
               <button key={freq}
@@ -128,7 +298,7 @@ function HabitForm({
               </button>
             ))}
           </div>
-          <label className="text-xs text-gray-500">
+          <label className="text-xs text-gray-500 dark:text-zinc-400">
             Rappel (optionnel)
             <input type="time" value={form.reminder_time}
               onChange={(e) => setForm(f => ({ ...f, reminder_time: e.target.value }))}
@@ -158,6 +328,7 @@ export default function HabitsPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingHabit, setEditingHabit] = useState<HabitWithLogs | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [popoverId, setPopoverId] = useState<string | null>(null)
   const notifTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
 
   const loadHabits = useCallback(async () => {
@@ -174,7 +345,6 @@ export default function HabitsPage() {
 
   useEffect(() => { loadHabits() }, [loadHabits])
 
-  // Schedule browser notifications
   useEffect(() => {
     if (!('Notification' in window) || Notification.permission !== 'granted') return
     const timers = notifTimers.current
@@ -240,6 +410,16 @@ export default function HabitsPage() {
     setHabits(prev => prev.filter(h => h.id !== habit.id))
   }
 
+  function handleChevron(id: string) {
+    if (window.innerWidth >= 768) {
+      setPopoverId(prev => prev === id ? null : id)
+      setExpandedId(null)
+    } else {
+      setExpandedId(prev => prev === id ? null : id)
+      setPopoverId(null)
+    }
+  }
+
   if (loading) return (
     <div className="flex items-center justify-center h-64 text-sm text-gray-400">Chargement…</div>
   )
@@ -248,7 +428,6 @@ export default function HabitsPage() {
 
   return (
     <div className="p-4 md:p-6 pb-24 md:pb-6 max-w-2xl mx-auto">
-      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-semibold text-gray-900 dark:text-zinc-50">Habitudes</h1>
@@ -259,7 +438,7 @@ export default function HabitsPage() {
         <div className="flex gap-2 items-center">
           {'Notification' in window && Notification.permission === 'default' && (
             <button onClick={requestNotifPermission} title="Activer les rappels"
-              className="p-2 rounded-lg text-gray-400 hover:bg-gray-50 hover:text-[#6366f1]">
+              className="p-2 rounded-lg text-gray-400 hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-[#6366f1]">
               <Bell size={16} />
             </button>
           )}
@@ -270,6 +449,8 @@ export default function HabitsPage() {
           </button>
         </div>
       </div>
+
+      <GlobalStats habits={habits} today={today} />
 
       {error && (
         <div className="bg-red-50 text-red-600 text-sm p-3 rounded-lg mb-4">{error}</div>
@@ -288,12 +469,13 @@ export default function HabitsPage() {
             const maxStreak = calculateMaxStreak(habit.logs)
             const rate7 = completionRate(habit.logs, 7, today)
             const rate30 = completionRate(habit.logs, 30, today)
-            const expanded = expandedId === habit.id
+            const mobileExpanded = expandedId === habit.id
+            const desktopOpen = popoverId === habit.id
+            const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
 
             return (
-              <li key={habit.id} className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl overflow-hidden">
+              <li key={habit.id} className="relative bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl">
                 <div className="flex items-center gap-3 p-4">
-                  {/* Completion toggle */}
                   <button onClick={() => toggleToday(habit)}
                     className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors
                       ${done ? 'bg-[#6366f1] border-[#6366f1]' : 'border-gray-300 hover:border-[#6366f1]'}`}>
@@ -305,7 +487,10 @@ export default function HabitsPage() {
                     )}
                   </button>
 
-                  {/* Info */}
+                  {HabitIcon && (
+                    <span className="text-[#6366f1] shrink-0"><HabitIcon size={16} /></span>
+                  )}
+
                   <div className="flex-1 min-w-0">
                     <p className={`text-sm font-medium truncate ${done ? 'line-through text-gray-400 dark:text-zinc-600' : 'text-gray-800 dark:text-zinc-100'}`}>
                       {habit.name}
@@ -324,29 +509,40 @@ export default function HabitsPage() {
                     </div>
                   </div>
 
-                  {/* Actions */}
                   <div className="flex items-center gap-1">
                     <button onClick={() => { setEditingHabit(habit); setFormOpen(true) }}
-                      className="p-1.5 text-gray-300 hover:text-gray-600 rounded transition-colors">
+                      className="p-1.5 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors">
                       <Edit2 size={13} />
                     </button>
                     <button onClick={() => deleteHabit(habit)}
                       className="p-1.5 text-gray-300 hover:text-red-400 rounded transition-colors">
                       <Trash2 size={13} />
                     </button>
-                    <button onClick={() => setExpandedId(expanded ? null : habit.id)}
-                      className="p-1.5 text-gray-300 hover:text-gray-600 rounded transition-colors">
-                      {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    <button onClick={() => handleChevron(habit.id)}
+                      className="p-1.5 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors">
+                      {(mobileExpanded || desktopOpen) ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                     </button>
                   </div>
                 </div>
 
-                {/* Expanded details */}
-                {expanded && (
-                  <div className="px-4 pb-4 border-t border-gray-50 dark:border-zinc-800 pt-3">
+                {/* Mobile: inline expand */}
+                {mobileExpanded && (
+                  <div className="md:hidden px-4 pb-4 border-t border-gray-50 dark:border-zinc-800 pt-3">
                     <p className="text-xs text-gray-400 dark:text-zinc-500 mb-1">30 derniers jours</p>
                     <BarChart logs={habit.logs} today={today} />
                     <MonthCalendar logs={habit.logs} today={today} />
+                    <YearGrid logs={habit.logs} today={today} />
+                  </div>
+                )}
+
+                {/* Desktop: popover to the right */}
+                {desktopOpen && (
+                  <div className="hidden md:block">
+                    <HabitPopover
+                      logs={habit.logs}
+                      today={today}
+                      onClose={() => setPopoverId(null)}
+                    />
                   </div>
                 )}
               </li>

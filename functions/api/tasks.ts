@@ -11,9 +11,26 @@ function json(data: unknown, status = 200) {
 export const onRequestGet = async ({ env }: { env: Env }) => {
   try {
     const tasks = await env.DB.prepare(
-      `SELECT * FROM tasks ORDER BY column_id, position`
+      `SELECT * FROM tasks WHERE parent_task_id IS NULL ORDER BY column_id, position`
     ).all()
-    return json({ tasks: tasks.results })
+
+    const subtasks = await env.DB.prepare(
+      `SELECT * FROM tasks WHERE parent_task_id IS NOT NULL ORDER BY position`
+    ).all()
+
+    const subtasksByParent: Record<string, unknown[]> = {}
+    for (const s of subtasks.results as { parent_task_id: string }[]) {
+      if (!subtasksByParent[s.parent_task_id]) subtasksByParent[s.parent_task_id] = []
+      subtasksByParent[s.parent_task_id].push(s)
+    }
+
+    const result = (tasks.results as { id: string; tags: string }[]).map((t) => ({
+      ...t,
+      tags: JSON.parse(t.tags || '[]') as string[],
+      subtasks: subtasksByParent[t.id] ?? [],
+    }))
+
+    return json({ tasks: result })
   } catch (e) {
     return json({ error: String(e) }, 500)
   }
@@ -28,6 +45,8 @@ export const onRequestPost = async ({ env, request }: { env: Env; request: Reque
       column_id?: string
       due_date?: string
       position?: number
+      tags?: string[]
+      parent_task_id?: string
     }
 
     if (!body.title?.trim()) return json({ error: 'title required' }, 400)
@@ -44,9 +63,11 @@ export const onRequestPost = async ({ env, request }: { env: Env; request: Reque
     ).bind(column_id).first() as { pos: number | null } | null
     const position = body.position ?? ((last?.pos ?? 0) + 1000)
 
+    const tags = JSON.stringify(body.tags ?? [])
+
     const task = await env.DB.prepare(
-      `INSERT INTO tasks (title, description, priority, column_id, due_date, position)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO tasks (title, description, priority, column_id, due_date, position, tags, parent_task_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING *`
     ).bind(
       body.title.trim(),
@@ -54,10 +75,14 @@ export const onRequestPost = async ({ env, request }: { env: Env; request: Reque
       priority,
       column_id,
       body.due_date ?? null,
-      position
-    ).first()
+      position,
+      tags,
+      body.parent_task_id ?? null
+    ).first() as Record<string, unknown> | null
 
-    return json({ task }, 201)
+    if (!task) return json({ error: 'insert failed' }, 500)
+
+    return json({ task: { ...task, tags: body.tags ?? [], subtasks: [] } }, 201)
   } catch (e) {
     return json({ error: String(e) }, 500)
   }

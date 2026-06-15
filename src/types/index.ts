@@ -4,6 +4,7 @@ export interface Habit {
   frequency: 'daily' | 'weekly' | 'custom'
   custom_days?: string
   reminder_time?: string
+  icon?: string
   created_at: string
   archived_at?: string
 }
@@ -26,6 +27,9 @@ export interface Task {
   column_id: TaskColumn
   due_date?: string
   position: number
+  tags: string[]
+  parent_task_id?: string
+  subtasks?: Task[]
   created_at: string
   updated_at: string
 }
@@ -36,6 +40,7 @@ export interface CalendarEvent {
   note?: string
   start_at: string
   duration_minutes: number
+  color: string
   created_at: string
   updated_at: string
 }

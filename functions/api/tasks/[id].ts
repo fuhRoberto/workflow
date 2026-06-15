@@ -21,6 +21,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
       column_id?: string
       due_date?: string | null
       position?: number
+      tags?: string[]
     }
 
     if (body.priority && !VALID_PRIORITIES.includes(body.priority))
@@ -34,10 +35,12 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
 
     if (!existing) return json({ error: 'not found' }, 404)
 
+    const tags = 'tags' in body ? JSON.stringify(body.tags ?? []) : existing.tags as string
+
     const task = await env.DB.prepare(
       `UPDATE tasks
        SET title = ?, description = ?, priority = ?, column_id = ?,
-           due_date = ?, position = ?, updated_at = datetime('now')
+           due_date = ?, position = ?, tags = ?, updated_at = datetime('now')
        WHERE id = ?
        RETURNING *`
     ).bind(
@@ -47,10 +50,14 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
       body.column_id ?? existing.column_id,
       'due_date' in body ? (body.due_date ?? null) : existing.due_date,
       body.position ?? existing.position,
+      tags,
       params.id
-    ).first()
+    ).first() as Record<string, unknown> | null
 
-    return json({ task })
+    if (!task) return json({ error: 'update failed' }, 500)
+
+    const parsedTags = JSON.parse(task.tags as string || '[]') as string[]
+    return json({ task: { ...task, tags: parsedTags } })
   } catch (e) {
     return json({ error: String(e) }, 500)
   }

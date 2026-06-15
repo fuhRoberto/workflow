@@ -19,7 +19,7 @@ export const onRequestGet: (ctx: { env: Env }) => Promise<Response> = async ({ e
 
     const logs = await env.DB.prepare(
       `SELECT habit_id, completed_date FROM habit_logs
-       WHERE completed_date >= date('now', '-90 days')
+       WHERE completed_date >= date('now', '-400 days')
        ORDER BY completed_date`
     ).all()
 
@@ -50,6 +50,7 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
       frequency: string
       custom_days?: string
       reminder_time?: string
+      icon?: string
     }
 
     if (!body.name?.trim()) return json({ error: 'name required' }, 400)
@@ -57,15 +58,16 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
       return json({ error: 'invalid frequency' }, 400)
 
     const result = await env.DB.prepare(
-      `INSERT INTO habits (name, frequency, custom_days, reminder_time)
-       VALUES (?, ?, ?, ?)
+      `INSERT INTO habits (name, frequency, custom_days, reminder_time, icon)
+       VALUES (?, ?, ?, ?, ?)
        RETURNING *`
     )
       .bind(
         body.name.trim(),
         body.frequency,
         body.custom_days ?? null,
-        body.reminder_time ?? null
+        body.reminder_time ?? null,
+        body.icon ?? null
       )
       .first()
 

@@ -24,6 +24,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
       frequency?: string
       custom_days?: string | null
       reminder_time?: string | null
+      icon?: string | null
     }
 
     const existing = await env.DB.prepare(
@@ -34,7 +35,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
 
     const updated = await env.DB.prepare(
       `UPDATE habits
-       SET name = ?, frequency = ?, custom_days = ?, reminder_time = ?
+       SET name = ?, frequency = ?, custom_days = ?, reminder_time = ?, icon = ?
        WHERE id = ?
        RETURNING *`
     )
@@ -43,6 +44,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
         body.frequency ?? existing.frequency,
         'custom_days' in body ? body.custom_days : existing.custom_days,
         'reminder_time' in body ? body.reminder_time : existing.reminder_time,
+        'icon' in body ? body.icon : existing.icon,
         params.id
       )
       .first()
