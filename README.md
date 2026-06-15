@@ -4,10 +4,28 @@ Personal productivity app — habit tracker, Kanban board, and agenda. Built for
 
 ## Features
 
-- **Habitudes** — daily/weekly habit tracking with streaks, completion stats, and browser notifications
-- **Tâches** — Kanban board with 5 columns (idea → todo → in progress → done → archived), drag-and-drop, priority levels
-- **Agenda** — week and month views, event CRUD, today's event count in sidebar
-- **Dark mode** — toggle persisted in localStorage
+**Habitudes**
+- Daily/weekly habit tracking with streaks, 7-day/30-day stats, browser notifications
+- Lucide icon picker per habit (20 presets) for visual identification
+- Global stats recap: today's completion rate, 30-day average, best current streak, record
+- Desktop: popup calendar to the right of each habit card (month view + yearly GitHub-style heatmap)
+- Mobile: in-place expand behavior
+
+**Tâches (Kanban)**
+- 5 columns always visible: idea → todo → in progress → done → archived
+- Full-card drag-and-drop (no grip handle), mobile-compatible via PointerSensor
+- Tags system: chip input, colored badges on cards, tag filter in toolbar
+- Custom styled dropdowns for priority and column selection
+- Subtasks: inline quick-add per card, checkbox toggle done/todo
+
+**Agenda**
+- Week view: proportional time grid (1px per minute, events positioned absolutely)
+- Duration input: toggle between minutes or end time
+- Color picker (12 presets) for event blocks
+- Month view with colored event dots
+
+**General**
+- Dark mode toggle persisted in localStorage
 
 ## Stack
 

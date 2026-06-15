@@ -54,9 +54,31 @@ migrations/            # SQL migrations D1
 - Dark mode : classe `.dark` sur `<html>`, toggle via `useTheme()`
 - Couleurs dark : zinc-900/950 bg, zinc-50/100/200 text, zinc-700/800 borders
 
-## État actuel — toutes phases complètes
-- Habit Tracker : CRUD, streaks, stats 7j/30j, calendrier, notifications navigateur
-- Kanban : 5 colonnes, drag-and-drop (dnd-kit), priorités, filtre, archivage
-- Agenda : vue semaine + mois, CRUD événements, badge today dans sidebar
-- Dark mode : toggle persisté localStorage, couvre toutes les pages
+## État actuel — Phase 5 complète
+
+### Habitudes
+- CRUD, streaks, stats 7j/30j, calendrier, notifications navigateur
+- Icônes Lucide par habitude (picker 20 presets, stocké comme nom string)
+- Statistiques globales : taux aujourd'hui, moyenne 30j, meilleure série, record
+- Desktop : popup calendar à droite de la carte (flèche ◂, toggle mois/année)
+- Vue année : heatmap GitHub-style 53×7 jours, 400j de logs fetched
+- Mobile : expand in-place conservé
+
+### Kanban
+- 5 colonnes toujours visibles (dont Archivé sans toggle)
+- Drag full-card (PointerSensor, mobile-compatible), plus de grip handle
+- Tags : chip input, badges colorés sur les cartes, filtre par tag dans toolbar
+- Dropdowns custom (priority, colonne) remplacent les `<select>` natifs
+- Sous-tâches : inline quick-add par carte, checkbox done/todo
+- Tags stockés JSON en D1, subtasks = tasks avec `parent_task_id`
+
+### Agenda
+- Vue semaine : grille temporelle 1px/min, blocs positionnés absolument par start_at + height par duration_minutes
+- Formulaire : toggle durée-minutes / heure-de-fin (calcule duration_minutes)
+- Color picker (12 couleurs preset), blocs colorés en conséquence
+- Vue mois : inchangée + dots colorés
+
+### Infra
+- Migration D1 `0002_phase5.sql` : colonnes icon, tags, parent_task_id, color
+- 47 tests Vitest passants
 - Déployé : https://workflow-6t2.pages.dev
