@@ -174,7 +174,7 @@ function TaskForm({
                   if (e.key === 'Enter') {
                     e.preventDefault()
                     const val = input.value.trim()
-                    if (val) { setSubtaskDrafts(prev => [...prev, val]); input.value = '' }
+                    if (val && !subtaskDrafts.includes(val)) { setSubtaskDrafts(prev => [...prev, val]); input.value = '' }
                   } else if (e.key === 'Backspace' && !input.value && subtaskDrafts.length > 0) {
                     setSubtaskDrafts(prev => prev.slice(0, -1))
                   }
@@ -438,6 +438,8 @@ export default function KanbanPage() {
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
   )
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; targetTaskId?: string } | null>(null)
+  const deleteDialogRef = useRef<HTMLDialogElement>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
 
   useEffect(() => {
     if (!contextMenu) return
@@ -516,10 +518,18 @@ export default function KanbanPage() {
     setEditingTask(null)
   }
 
-  async function deleteTask(task: Task) {
-    if (!confirm(`Supprimer "${task.title}" ?`)) return
-    await api(`/api/tasks/${task.id}`, { method: 'DELETE' })
-    setTasks(prev => prev.filter(t => t.id !== task.id))
+  function requestDeleteTask(task: Task) {
+    setDeleteTarget(task)
+    deleteDialogRef.current?.showModal()
+  }
+
+  async function confirmDeleteTask() {
+    const target = deleteTarget
+    if (!target) return
+    deleteDialogRef.current?.close()
+    await api(`/api/tasks/${target.id}`, { method: 'DELETE' })
+    setTasks(prev => prev.filter(t => t.id !== target.id))
+    setDeleteTarget(null)
   }
 
   async function handleSubtaskToggle(subtask: Task) {
@@ -660,7 +670,7 @@ export default function KanbanPage() {
                 tasks={grouped[col.id]}
                 onAdd={openAdd}
                 onEdit={(t) => { setEditingTask(t); setFormOpen(true) }}
-                onDelete={deleteTask}
+                onDelete={requestDeleteTask}
                 onSubtaskToggle={handleSubtaskToggle}
                 onSubtaskAdd={handleSubtaskAdd}
               />
@@ -683,6 +693,22 @@ export default function KanbanPage() {
         />
       )}
 
+      <dialog ref={deleteDialogRef}
+        className="rounded-xl p-6 w-80 shadow-xl bg-white dark:bg-zinc-900 text-gray-900 dark:text-zinc-50 backdrop:bg-black/40">
+        <h3 className="font-semibold mb-2">Supprimer cette tâche ?</h3>
+        <p className="text-sm text-gray-500 dark:text-zinc-400 mb-5">Cette action est irréversible.</p>
+        <div className="flex gap-2">
+          <button onClick={() => deleteDialogRef.current?.close()}
+            className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
+            Annuler
+          </button>
+          <button onClick={confirmDeleteTask}
+            className="flex-1 py-2 rounded-lg bg-red-500 text-white text-sm hover:bg-red-600">
+            Supprimer
+          </button>
+        </div>
+      </dialog>
+
       {contextMenu && (
         <div
           style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x }}
@@ -697,7 +723,7 @@ export default function KanbanPage() {
             return task ? (
               <button
                 className="w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                onClick={() => { deleteTask(task); setContextMenu(null) }}>
+                onClick={() => { requestDeleteTask(task); setContextMenu(null) }}>
                 Supprimer la tâche
               </button>
             ) : null

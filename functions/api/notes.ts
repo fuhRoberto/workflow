@@ -24,7 +24,7 @@ export const onRequestGet = async ({ env }: { env: Env }) => {
       `SELECT * FROM notes ORDER BY updated_at DESC`
     ).all()
 
-    return json({ notes: (result.results as Record<string, unknown>[]).map(parseNote) })
+    return json({ notes: ((result.results ?? []) as Record<string, unknown>[]).map(parseNote) })
   } catch (e) {
     return json({ error: String(e) }, 500)
   }

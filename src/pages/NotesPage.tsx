@@ -146,10 +146,11 @@ export default function NotesPage() {
   }
 
   async function confirmDelete() {
-    if (!deleteTarget) return
+    const target = deleteTarget
+    if (!target) return
     deleteDialogRef.current?.close()
-    await api(`/api/notes/${deleteTarget.id}`, { method: 'DELETE' })
-    setNotes(prev => prev.filter(n => n.id !== deleteTarget.id))
+    await api(`/api/notes/${target.id}`, { method: 'DELETE' })
+    setNotes(prev => prev.filter(n => n.id !== target.id))
     setFormOpen(false)
     setEditingNote(null)
     setDeleteTarget(null)

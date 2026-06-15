@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import {
   DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent,
 } from '@dnd-kit/core'
@@ -442,6 +442,7 @@ function SortableHabitCard({
 export default function HabitsPage() {
   const [searchParams] = useSearchParams()
   const tagFilter = searchParams.get('tag') ?? ''
+  const navigate = useNavigate()
   const [today, setToday] = useState(() => todayUTC())
   const [habits, setHabits] = useState<HabitWithLogs[]>([])
   const [loading, setLoading] = useState(true)
@@ -623,6 +624,18 @@ export default function HabitsPage() {
           </button>
         </div>
       </div>
+
+      {tagFilter && (
+        <div className="flex items-center gap-2 mb-4">
+          <span className="text-xs text-gray-500 dark:text-zinc-400">Filtré par tag :</span>
+          <span className="flex items-center gap-1 text-xs bg-[#6366f1]/10 text-[#6366f1] px-2 py-0.5 rounded-full">
+            #{tagFilter}
+            <button onClick={() => navigate('/habits')} className="opacity-60 hover:opacity-100 leading-none ml-0.5">
+              <X size={10} />
+            </button>
+          </span>
+        </div>
+      )}
 
       <GlobalStats habits={habits} today={today} />
 
