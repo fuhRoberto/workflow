@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent,
 } from '@dnd-kit/core'
@@ -439,6 +440,8 @@ function SortableHabitCard({
 }
 
 export default function HabitsPage() {
+  const [searchParams] = useSearchParams()
+  const tagFilter = searchParams.get('tag') ?? ''
   const [today, setToday] = useState(() => todayUTC())
   const [habits, setHabits] = useState<HabitWithLogs[]>([])
   const [loading, setLoading] = useState(true)
@@ -636,7 +639,7 @@ export default function HabitsPage() {
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
           <SortableContext items={habits.map(h => h.id)} strategy={verticalListSortingStrategy}>
             <ul className="flex flex-col gap-3">
-              {habits.map((habit) => (
+              {habits.filter(h => !tagFilter || h.tags.includes(tagFilter)).map((habit) => (
                 <SortableHabitCard
                   key={habit.id}
                   habit={habit}

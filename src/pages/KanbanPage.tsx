@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   DndContext, DragOverlay, PointerSensor, TouchSensor, useSensor, useSensors,
   closestCorners, type DragStartEvent, type DragEndEvent, type DragOverEvent,
@@ -421,6 +422,7 @@ function Column({
 }
 
 export default function KanbanPage() {
+  const [searchParams] = useSearchParams()
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -428,7 +430,7 @@ export default function KanbanPage() {
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [defaultColumn, setDefaultColumn] = useState<TaskColumn>('todo')
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'all'>('all')
-  const [tagFilter, setTagFilter] = useState<string | null>(null)
+  const [tagFilter, setTagFilter] = useState<string | null>(() => searchParams.get('tag') ?? null)
   const [activeId, setActiveId] = useState<string | null>(null)
 
   const sensors = useSensors(

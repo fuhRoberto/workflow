@@ -37,17 +37,6 @@ export interface Task {
   updated_at: string
 }
 
-export interface CalendarEvent {
-  id: string
-  title: string
-  note?: string
-  start_at: string
-  duration_minutes: number
-  color: string
-  created_at: string
-  updated_at: string
-}
-
 export interface Note {
   id: string
   title: string
