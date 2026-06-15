@@ -5,6 +5,5 @@ compatibility_date = "2025-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "workflow-db"
-# Remplacer par l'ID réel après : wrangler d1 create workflow-db
-database_id = "placeholder-replace-after-create"
+database_id = "ddb28677-fbb4-478d-984f-9b4354f1eb83"
 migrations_dir = "migrations"
