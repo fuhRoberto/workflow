@@ -448,6 +448,7 @@ export default function HabitsPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [popoverId, setPopoverId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<HabitWithLogs | null>(null)
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const deleteDialogRef = useRef<HTMLDialogElement>(null)
   const notifTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
 
@@ -459,6 +460,21 @@ export default function HabitsPage() {
     const id = setInterval(() => setToday(todayUTC()), 60_000)
     return () => clearInterval(id)
   }, [])
+
+  useEffect(() => {
+    if (!contextMenu) return
+    function close() { setContextMenu(null) }
+    function handleKey(e: KeyboardEvent) { if (e.key === 'Escape') setContextMenu(null) }
+    document.addEventListener('click', close)
+    document.addEventListener('keydown', handleKey)
+    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', handleKey) }
+  }, [contextMenu])
+
+  function handleContextMenu(e: React.MouseEvent) {
+    e.preventDefault()
+    if (!window.matchMedia('(pointer: fine)').matches) return
+    setContextMenu({ x: e.clientX, y: e.clientY })
+  }
 
   const loadHabits = useCallback(async () => {
     try {
@@ -582,7 +598,7 @@ export default function HabitsPage() {
   const doneCount = habits.filter(h => h.logs.includes(today)).length
 
   return (
-    <div className="p-4 md:p-6 pb-24 md:pb-6 max-w-2xl mx-auto">
+    <div className="p-4 md:p-6 pb-24 md:pb-6 max-w-2xl mx-auto" onContextMenu={handleContextMenu}>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-xl font-semibold text-gray-900 dark:text-zinc-50">Habitudes</h1>
@@ -645,6 +661,17 @@ export default function HabitsPage() {
           onClose={() => { setFormOpen(false); setEditingHabit(null) }}
           onDeleteRequest={editingHabit ? () => requestDelete(editingHabit) : undefined}
         />
+      )}
+
+      {contextMenu && (
+        <div style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x }}
+          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px]">
+          <button
+            className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+            onClick={() => { setEditingHabit(null); setFormOpen(true); setContextMenu(null) }}>
+            Nouvelle habitude
+          </button>
+        </div>
       )}
 
       <dialog ref={deleteDialogRef}

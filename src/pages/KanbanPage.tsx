@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  DndContext, DragOverlay, PointerSensor, useSensor, useSensors,
+  DndContext, DragOverlay, PointerSensor, TouchSensor, useSensor, useSensors,
   closestCorners, type DragStartEvent, type DragEndEvent, type DragOverEvent,
 } from '@dnd-kit/core'
 import {
@@ -44,6 +44,7 @@ type FormData = {
   column_id: TaskColumn
   due_date: string
   tags: string[]
+  subtaskDrafts?: string[]
 }
 
 function SelectField<T extends string>({
@@ -115,12 +116,13 @@ function TaskForm({
     due_date:    initial?.due_date ?? '',
     tags:        initial?.tags ?? [],
   })
+  const [subtaskDrafts, setSubtaskDrafts] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
 
   async function handleSave() {
     if (!form.title.trim()) return
     setSaving(true)
-    try { await onSave(form) } finally { setSaving(false) }
+    try { await onSave({ ...form, subtaskDrafts }) } finally { setSaving(false) }
   }
 
   return (
@@ -145,7 +147,7 @@ function TaskForm({
             className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
           <textarea
-            placeholder="Description (optionnelle)"
+            placeholder="Description"
             value={form.description}
             onChange={(e) => setForm(f => ({ ...f, description: e.target.value }))}
             rows={2}
@@ -153,6 +155,32 @@ function TaskForm({
           />
 
           <TagInput tags={form.tags} onChange={(tags) => setForm(f => ({ ...f, tags }))} />
+
+          <div>
+            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">Sous-tâches</p>
+            <div className="flex flex-wrap gap-1.5 min-h-[36px] border border-gray-200 dark:border-zinc-700 rounded-lg px-2 py-1.5 cursor-text bg-white dark:bg-zinc-800 hover:border-gray-300 dark:hover:border-zinc-600 transition-colors">
+              {subtaskDrafts.map((s, i) => (
+                <span key={i} className="flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300">
+                  {s}
+                  <button type="button" onClick={() => setSubtaskDrafts(prev => prev.filter((_, j) => j !== i))} className="opacity-60 hover:opacity-100 leading-none">×</button>
+                </span>
+              ))}
+              <input
+                placeholder={subtaskDrafts.length === 0 ? 'Ajouter une sous-tâche…' : ''}
+                className="flex-1 min-w-[80px] text-xs outline-none bg-transparent text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
+                onKeyDown={(e) => {
+                  const input = e.target as HTMLInputElement
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    const val = input.value.trim()
+                    if (val) { setSubtaskDrafts(prev => [...prev, val]); input.value = '' }
+                  } else if (e.key === 'Backspace' && !input.value && subtaskDrafts.length > 0) {
+                    setSubtaskDrafts(prev => prev.slice(0, -1))
+                  }
+                }}
+              />
+            </div>
+          </div>
 
           <div className="grid grid-cols-2 gap-2">
             <SelectField
@@ -174,7 +202,7 @@ function TaskForm({
           </div>
 
           <label className="text-xs text-gray-500 dark:text-zinc-400">
-            Date limite (optionnelle)
+            Date limite
             <input type="date" value={form.due_date}
               onChange={(e) => setForm(f => ({ ...f, due_date: e.target.value }))}
               className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
@@ -216,7 +244,7 @@ function TaskCard({
   const doneSubtasks = subtasks.filter(s => s.column_id === 'done').length
 
   return (
-    <div className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
+    <div data-task-id={task.id} className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
       ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}`}>
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
@@ -329,7 +357,7 @@ function SortableTaskCard({
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0 : 1 }}
       {...attributes}
       {...listeners}
-      className="touch-manipulation cursor-grab active:cursor-grabbing"
+      className="touch-manipulation cursor-grab active:cursor-grabbing min-w-[280px] md:min-w-0"
     >
       <TaskCard
         task={task}
@@ -374,7 +402,7 @@ function Column({
       </div>
 
       <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-        <div className={`flex flex-col gap-2 min-h-[120px] rounded-lg p-1.5 transition-colors
+        <div className={`flex flex-row overflow-x-auto md:flex-col gap-2 min-h-[120px] rounded-lg p-1.5 transition-colors
           ${isOver ? 'bg-[#6366f1]/5' : 'bg-gray-50/50 dark:bg-zinc-800/30'}`}>
           {tasks.map(t => (
             <SortableTaskCard
@@ -404,8 +432,19 @@ export default function KanbanPage() {
   const [activeId, setActiveId] = useState<string | null>(null)
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
   )
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; targetTaskId?: string } | null>(null)
+
+  useEffect(() => {
+    if (!contextMenu) return
+    function close() { setContextMenu(null) }
+    function handleKey(e: KeyboardEvent) { if (e.key === 'Escape') setContextMenu(null) }
+    document.addEventListener('click', close)
+    document.addEventListener('keydown', handleKey)
+    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', handleKey) }
+  }, [contextMenu])
 
   const loadTasks = useCallback(async () => {
     try {
@@ -435,20 +474,41 @@ export default function KanbanPage() {
     setFormOpen(true)
   }
 
+  function handleContextMenu(e: React.MouseEvent) {
+    e.preventDefault()
+    if (!window.matchMedia('(pointer: fine)').matches) return
+    const taskEl = (e.target as HTMLElement).closest('[data-task-id]')
+    const targetTaskId = taskEl?.getAttribute('data-task-id') ?? undefined
+    setContextMenu({ x: e.clientX, y: e.clientY, targetTaskId })
+  }
+
   async function saveTask(data: FormData) {
+    const { subtaskDrafts: drafts, ...taskData } = data
     if (editingTask) {
       const r = await api<{ task: Task }>(`/api/tasks/${editingTask.id}`, {
         method: 'PUT',
-        body: JSON.stringify(data),
+        body: JSON.stringify(taskData),
       })
       setTasks(prev => prev.map(t => t.id === editingTask.id ? { ...r.task, subtasks: t.subtasks } : t))
     } else {
-      const position = nextPosition(tasks.filter(t => t.column_id === data.column_id))
+      const position = nextPosition(tasks.filter(t => t.column_id === taskData.column_id))
       const r = await api<{ task: Task }>('/api/tasks', {
         method: 'POST',
-        body: JSON.stringify({ ...data, position }),
+        body: JSON.stringify({ ...taskData, position }),
       })
-      setTasks(prev => [...prev, r.task])
+      if (drafts?.length) {
+        const subtasks: Task[] = []
+        for (const title of drafts) {
+          const sr = await api<{ task: Task }>('/api/tasks', {
+            method: 'POST',
+            body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: r.task.id, tags: [], position: 0 }),
+          })
+          subtasks.push(sr.task)
+        }
+        setTasks(prev => [...prev, { ...r.task, subtasks }])
+      } else {
+        setTasks(prev => [...prev, r.task])
+      }
     }
     setFormOpen(false)
     setEditingTask(null)
@@ -546,7 +606,7 @@ export default function KanbanPage() {
   )
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleContextMenu}>
       {/* Toolbar */}
       <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0 flex-wrap gap-y-2">
         <h1 className="text-base font-semibold mr-2 text-gray-900 dark:text-zinc-50">Kanban</h1>
@@ -590,7 +650,7 @@ export default function KanbanPage() {
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
-          <div className="flex gap-4 p-4 items-start min-h-full">
+          <div className="flex gap-4 p-4 items-start min-h-full mx-auto max-w-screen-xl">
             {COLUMNS.map(col => (
               <Column
                 key={col.id}
@@ -619,6 +679,28 @@ export default function KanbanPage() {
           onSave={saveTask}
           onClose={() => { setFormOpen(false); setEditingTask(null) }}
         />
+      )}
+
+      {contextMenu && (
+        <div
+          style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x }}
+          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px]">
+          <button
+            className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+            onClick={() => { openAdd('todo'); setContextMenu(null) }}>
+            Nouvelle tâche
+          </button>
+          {contextMenu.targetTaskId && (() => {
+            const task = tasks.find(t => t.id === contextMenu.targetTaskId)
+            return task ? (
+              <button
+                className="w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                onClick={() => { deleteTask(task); setContextMenu(null) }}>
+                Supprimer la tâche
+              </button>
+            ) : null
+          })()}
+        </div>
       )}
     </div>
   )
