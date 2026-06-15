@@ -14,7 +14,7 @@ function json(data: unknown, status = 200) {
 export const onRequestGet: (ctx: { env: Env }) => Promise<Response> = async ({ env }) => {
   try {
     const habits = await env.DB.prepare(
-      `SELECT * FROM habits WHERE archived_at IS NULL ORDER BY created_at`
+      `SELECT * FROM habits WHERE archived_at IS NULL ORDER BY position ASC, created_at ASC`
     ).all()
 
     const logs = await env.DB.prepare(
@@ -29,8 +29,9 @@ export const onRequestGet: (ctx: { env: Env }) => Promise<Response> = async ({ e
       logsByHabit[row.habit_id].push(row.completed_date)
     }
 
-    const result = (habits.results as { id: string }[]).map((h) => ({
+    const result = (habits.results as { id: string; tags: string }[]).map((h) => ({
       ...h,
+      tags: (() => { try { return JSON.parse(h.tags || '[]') } catch { return [] } })(),
       logs: logsByHabit[h.id] ?? [],
     }))
 
@@ -51,15 +52,17 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
       custom_days?: string
       reminder_time?: string
       icon?: string
+      description?: string
+      tags?: string[]
     }
 
     if (!body.name?.trim()) return json({ error: 'name required' }, 400)
     if (!['daily', 'weekly', 'custom'].includes(body.frequency))
       return json({ error: 'invalid frequency' }, 400)
 
-    const result = await env.DB.prepare(
-      `INSERT INTO habits (name, frequency, custom_days, reminder_time, icon)
-       VALUES (?, ?, ?, ?, ?)
+    const row = await env.DB.prepare(
+      `INSERT INTO habits (name, frequency, custom_days, reminder_time, icon, description, tags)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        RETURNING *`
     )
       .bind(
@@ -67,10 +70,14 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
         body.frequency,
         body.custom_days ?? null,
         body.reminder_time ?? null,
-        body.icon ?? null
+        body.icon ?? null,
+        body.description ?? null,
+        JSON.stringify(body.tags ?? [])
       )
-      .first()
+      .first() as Record<string, unknown> | null
 
+    if (!row) return json({ error: 'insert failed' }, 500)
+    const result = { ...row, tags: (() => { try { return JSON.parse(row.tags as string || '[]') } catch { return [] } })() }
     return json({ habit: result }, 201)
   } catch (e) {
     return json({ error: String(e) }, 500)

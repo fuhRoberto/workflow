@@ -25,6 +25,9 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
       custom_days?: string | null
       reminder_time?: string | null
       icon?: string | null
+      description?: string | null
+      position?: number
+      tags?: string[]
     }
 
     const existing = await env.DB.prepare(
@@ -33,9 +36,10 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
 
     if (!existing) return json({ error: 'not found' }, 404)
 
-    const updated = await env.DB.prepare(
+    const row = await env.DB.prepare(
       `UPDATE habits
-       SET name = ?, frequency = ?, custom_days = ?, reminder_time = ?, icon = ?
+       SET name = ?, frequency = ?, custom_days = ?, reminder_time = ?, icon = ?,
+           description = ?, position = ?, tags = ?
        WHERE id = ?
        RETURNING *`
     )
@@ -45,10 +49,15 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
         'custom_days' in body ? body.custom_days : existing.custom_days,
         'reminder_time' in body ? body.reminder_time : existing.reminder_time,
         'icon' in body ? body.icon : existing.icon,
+        'description' in body ? body.description : existing.description,
+        body.position ?? existing.position ?? 0,
+        'tags' in body ? JSON.stringify(body.tags) : existing.tags,
         params.id
       )
-      .first()
+      .first() as Record<string, unknown> | null
 
+    if (!row) return json({ error: 'update failed' }, 500)
+    const updated = { ...row, tags: (() => { try { return JSON.parse(row.tags as string || '[]') } catch { return [] } })() }
     return json({ habit: updated })
   } catch (e) {
     return json({ error: String(e) }, 500)

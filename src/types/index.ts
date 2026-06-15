@@ -5,6 +5,9 @@ export interface Habit {
   custom_days?: string
   reminder_time?: string
   icon?: string
+  description?: string
+  position: number
+  tags: string[]
   created_at: string
   archived_at?: string
 }
@@ -41,6 +44,15 @@ export interface CalendarEvent {
   start_at: string
   duration_minutes: number
   color: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Note {
+  id: string
+  title: string
+  body: string
+  tags: string[]
   created_at: string
   updated_at: string
 }
