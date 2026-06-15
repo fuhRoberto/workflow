@@ -1,0 +1,76 @@
+import type { D1Database } from '@cloudflare/workers-types'
+
+interface Env {
+  DB: D1Database
+}
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+export const onRequestGet: (ctx: { env: Env }) => Promise<Response> = async ({ env }) => {
+  try {
+    const habits = await env.DB.prepare(
+      `SELECT * FROM habits WHERE archived_at IS NULL ORDER BY created_at`
+    ).all()
+
+    const logs = await env.DB.prepare(
+      `SELECT habit_id, completed_date FROM habit_logs
+       WHERE completed_date >= date('now', '-90 days')
+       ORDER BY completed_date`
+    ).all()
+
+    const logsByHabit: Record<string, string[]> = {}
+    for (const row of logs.results as { habit_id: string; completed_date: string }[]) {
+      if (!logsByHabit[row.habit_id]) logsByHabit[row.habit_id] = []
+      logsByHabit[row.habit_id].push(row.completed_date)
+    }
+
+    const result = (habits.results as { id: string }[]).map((h) => ({
+      ...h,
+      logs: logsByHabit[h.id] ?? [],
+    }))
+
+    return json({ habits: result })
+  } catch (e) {
+    return json({ error: String(e) }, 500)
+  }
+}
+
+export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Response> = async ({
+  env,
+  request,
+}) => {
+  try {
+    const body = await request.json() as {
+      name: string
+      frequency: string
+      custom_days?: string
+      reminder_time?: string
+    }
+
+    if (!body.name?.trim()) return json({ error: 'name required' }, 400)
+    if (!['daily', 'weekly', 'custom'].includes(body.frequency))
+      return json({ error: 'invalid frequency' }, 400)
+
+    const result = await env.DB.prepare(
+      `INSERT INTO habits (name, frequency, custom_days, reminder_time)
+       VALUES (?, ?, ?, ?)
+       RETURNING *`
+    )
+      .bind(
+        body.name.trim(),
+        body.frequency,
+        body.custom_days ?? null,
+        body.reminder_time ?? null
+      )
+      .first()
+
+    return json({ habit: result }, 201)
+  } catch (e) {
+    return json({ error: String(e) }, 500)
+  }
+}

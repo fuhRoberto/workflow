@@ -1,0 +1,10 @@
+name = "workflow"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "workflow-db"
+# Remplacer par l'ID réel après : wrangler d1 create workflow-db
+database_id = "placeholder-replace-after-create"
+migrations_dir = "migrations"
