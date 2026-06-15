@@ -52,12 +52,12 @@ function EventForm({
   return (
     <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-50 p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white rounded-xl w-full max-w-md p-5 shadow-xl">
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-base">
+          <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
             {initial?.id ? 'Modifier l\'événement' : 'Nouvel événement'}
           </h2>
-          <button onClick={onClose} className="text-gray-300 hover:text-gray-500"><X size={16} /></button>
+          <button onClick={onClose} className="text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400"><X size={16} /></button>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -66,42 +66,42 @@ function EventForm({
             value={form.title}
             onChange={(e) => setForm(f => ({ ...f, title: e.target.value }))}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1]"
+            className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-xs text-gray-500">
+            <label className="text-xs text-gray-500 dark:text-zinc-400">
               Date
               <input type="date" value={form.date}
                 onChange={(e) => setForm(f => ({ ...f, date: e.target.value }))}
-                className="block mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1]"
+                className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
               />
             </label>
-            <label className="text-xs text-gray-500">
+            <label className="text-xs text-gray-500 dark:text-zinc-400">
               Heure
               <input type="time" value={form.time}
                 onChange={(e) => setForm(f => ({ ...f, time: e.target.value }))}
-                className="block mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1]"
+                className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
               />
             </label>
           </div>
-          <label className="text-xs text-gray-500">
+          <label className="text-xs text-gray-500 dark:text-zinc-400">
             Durée (minutes)
             <input type="number" min={1} max={1440} value={form.duration_minutes}
               onChange={(e) => setForm(f => ({ ...f, duration_minutes: Number(e.target.value) }))}
-              className="block mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1]"
+              className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
             />
           </label>
           <textarea placeholder="Note (optionnelle)"
             value={form.note}
             onChange={(e) => setForm(f => ({ ...f, note: e.target.value }))}
             rows={2}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] resize-none"
+            className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] resize-none bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
         </div>
 
         <div className="flex gap-2 mt-5">
           <button onClick={onClose}
-            className="flex-1 py-2 rounded-lg border border-gray-200 text-sm text-gray-500 hover:bg-gray-50">
+            className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
             Annuler
           </button>
           <button disabled={!form.title.trim() || saving} onClick={handleSave}
@@ -160,13 +160,13 @@ function WeekView({
         const [, , d] = day.split('-')
         return (
           <div key={day} className="flex flex-col min-h-[120px]">
-            <div className={`text-center py-1.5 rounded-lg mb-1 cursor-pointer hover:bg-gray-50
-              ${isToday ? 'bg-[#6366f1] text-white hover:bg-[#4f46e5]' : ''}`}
+            <div className={`text-center py-1.5 rounded-lg mb-1 cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800
+              ${isToday ? 'bg-[#6366f1] text-white hover:bg-[#4f46e5] dark:hover:bg-[#4f46e5]' : ''}`}
               onClick={() => onDayClick(day)}>
-              <p className={`text-[10px] uppercase ${isToday ? 'text-white/70' : 'text-gray-400'}`}>
+              <p className={`text-[10px] uppercase ${isToday ? 'text-white/70' : 'text-gray-400 dark:text-zinc-500'}`}>
                 {DAY_LABELS[i]}
               </p>
-              <p className={`text-sm font-semibold ${isToday ? 'text-white' : 'text-gray-700'}`}>
+              <p className={`text-sm font-semibold ${isToday ? 'text-white' : 'text-gray-700 dark:text-zinc-200'}`}>
                 {parseInt(d)}
               </p>
             </div>
@@ -175,7 +175,7 @@ function WeekView({
                 <EventChip key={e.id} event={e} onEdit={onEdit} onDelete={onDelete} />
               ))}
               <button onClick={() => onDayClick(day)}
-                className="text-[10px] text-gray-300 hover:text-[#6366f1] text-left px-1 mt-auto">
+                className="text-[10px] text-gray-300 dark:text-zinc-600 hover:text-[#6366f1] text-left px-1 mt-auto">
                 + ajouter
               </button>
             </div>
@@ -205,7 +205,7 @@ function MonthView({
       {/* Grid */}
       <div className="grid grid-cols-7 gap-px flex-shrink-0">
         {DAY_LABELS.map(l => (
-          <div key={l} className="text-center text-[10px] text-gray-400 uppercase py-1">{l}</div>
+          <div key={l} className="text-center text-[10px] text-gray-400 dark:text-zinc-500 uppercase py-1">{l}</div>
         ))}
         {grid.map((day, i) => {
           if (!day) return <div key={`pad-${i}`} className="min-h-[60px]" />
@@ -217,9 +217,9 @@ function MonthView({
             <div key={day}
               onClick={() => onDayClick(day)}
               className={`min-h-[60px] p-1 cursor-pointer rounded transition-colors
-                ${isSelected ? 'bg-[#6366f1]/5 ring-1 ring-[#6366f1]/30' : 'hover:bg-gray-50'}`}>
+                ${isSelected ? 'bg-[#6366f1]/5 ring-1 ring-[#6366f1]/30' : 'hover:bg-gray-50 dark:hover:bg-zinc-800'}`}>
               <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs
-                ${isToday ? 'bg-[#6366f1] text-white font-semibold' : 'text-gray-600'}`}>
+                ${isToday ? 'bg-[#6366f1] text-white font-semibold' : 'text-gray-600 dark:text-zinc-400'}`}>
                 {parseInt(d)}
               </span>
               <div className="mt-0.5 flex flex-col gap-0.5">
@@ -240,8 +240,8 @@ function MonthView({
 
       {/* Selected day detail */}
       {selectedDay && (
-        <div className="mt-3 border-t border-gray-100 pt-3 overflow-y-auto flex-1">
-          <p className="text-xs font-medium text-gray-500 mb-2">
+        <div className="mt-3 border-t border-gray-100 dark:border-zinc-800 pt-3 overflow-y-auto flex-1">
+          <p className="text-xs font-medium text-gray-500 dark:text-zinc-400 mb-2">
             {new Date(selectedDay + 'T12:00').toLocaleDateString('fr-FR', {
               weekday: 'long', day: 'numeric', month: 'long',
             })}
@@ -251,7 +251,7 @@ function MonthView({
               <EventChip key={e.id} event={e} onEdit={onEdit} onDelete={onDelete} />
             ))}
             {eventsForDay(events, selectedDay).length === 0 && (
-              <p className="text-xs text-gray-300">Aucun événement</p>
+              <p className="text-xs text-gray-300 dark:text-zinc-600">Aucun événement</p>
             )}
           </div>
         </div>
@@ -370,20 +370,20 @@ export default function AgendaPage() {
       <div className="flex items-center gap-2 shrink-0 flex-wrap gap-y-2">
         <div className="flex items-center gap-1">
           <button onClick={() => navigate(-1)}
-            className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
+            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 dark:text-zinc-400">
             <ChevronLeft size={16} />
           </button>
-          <span className="text-sm font-medium text-gray-700 min-w-[180px] text-center capitalize">
+          <span className="text-sm font-medium text-gray-700 dark:text-zinc-200 min-w-[180px] text-center capitalize">
             {weekRange}
           </span>
           <button onClick={() => navigate(1)}
-            className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
+            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 dark:text-zinc-400">
             <ChevronRight size={16} />
           </button>
         </div>
 
         <button onClick={() => setCursor(today)}
-          className="text-xs px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200">
+          className="text-xs px-2.5 py-1 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700">
           Aujourd'hui
         </button>
 
@@ -391,7 +391,7 @@ export default function AgendaPage() {
           {(['week', 'month'] as const).map(v => (
             <button key={v} onClick={() => setView(v)}
               className={`text-xs px-2.5 py-1 rounded-full transition-colors
-                ${view === v ? 'bg-[#6366f1] text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+                ${view === v ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700'}`}>
               {v === 'week' ? 'Semaine' : 'Mois'}
             </button>
           ))}

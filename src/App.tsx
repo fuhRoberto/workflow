@@ -7,7 +7,7 @@ import AgendaPage from './pages/AgendaPage'
 export default function App() {
   return (
     <BrowserRouter>
-      <div className="flex h-screen overflow-hidden bg-[#fafafa]">
+      <div className="flex h-screen overflow-hidden bg-[#fafafa] dark:bg-zinc-950">
         <Sidebar />
         <main className="flex-1 overflow-auto">
           <Routes>

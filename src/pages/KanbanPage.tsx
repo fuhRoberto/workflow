@@ -12,17 +12,17 @@ import type { Task, TaskColumn, TaskPriority } from '../types'
 import { groupByColumn, nextPosition, positionBetween } from '../kanban/kanbanUtils'
 
 const COLUMNS: { id: TaskColumn; label: string; color: string }[] = [
-  { id: 'idea',        label: 'Idée',     color: 'bg-gray-100 text-gray-600' },
-  { id: 'todo',        label: 'À faire',  color: 'bg-blue-50 text-blue-600' },
-  { id: 'in_progress', label: 'En cours', color: 'bg-yellow-50 text-yellow-600' },
-  { id: 'done',        label: 'Fait',     color: 'bg-green-50 text-green-600' },
-  { id: 'archived',   label: 'Archivé',  color: 'bg-gray-50 text-gray-400' },
+  { id: 'idea',        label: 'Idée',     color: 'bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300' },
+  { id: 'todo',        label: 'À faire',  color: 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' },
+  { id: 'in_progress', label: 'En cours', color: 'bg-yellow-50 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400' },
+  { id: 'done',        label: 'Fait',     color: 'bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400' },
+  { id: 'archived',   label: 'Archivé',  color: 'bg-gray-50 dark:bg-zinc-800 text-gray-400 dark:text-zinc-500' },
 ]
 
 const PRIORITY_COLORS: Record<TaskPriority, string> = {
-  low:    'bg-gray-100 text-gray-500',
-  medium: 'bg-blue-100 text-blue-600',
-  high:   'bg-red-100 text-red-600',
+  low:    'bg-gray-100 dark:bg-zinc-700 text-gray-500 dark:text-zinc-400',
+  medium: 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400',
+  high:   'bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400',
 }
 
 const PRIORITY_LABELS: Record<TaskPriority, string> = {
@@ -68,9 +68,9 @@ function TaskForm({
   return (
     <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-50 p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white rounded-xl w-full max-w-md p-5 shadow-xl">
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-base">
+          <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
             {initial?.id ? 'Modifier la tâche' : 'Nouvelle tâche'}
           </h2>
           <button onClick={onClose} className="text-gray-300 hover:text-gray-500">
@@ -84,47 +84,47 @@ function TaskForm({
             value={form.title}
             onChange={(e) => setForm(f => ({ ...f, title: e.target.value }))}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1]"
+            className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
           <textarea
             placeholder="Description (optionnelle)"
             value={form.description}
             onChange={(e) => setForm(f => ({ ...f, description: e.target.value }))}
             rows={3}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] resize-none"
+            className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] resize-none bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
           <div className="grid grid-cols-2 gap-2">
             <label className="text-xs text-gray-500">
               Priorité
               <select value={form.priority}
                 onChange={(e) => setForm(f => ({ ...f, priority: e.target.value as TaskPriority }))}
-                className="block mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white">
+                className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100">
                 <option value="low">Basse</option>
                 <option value="medium">Moyenne</option>
                 <option value="high">Haute</option>
               </select>
             </label>
-            <label className="text-xs text-gray-500">
+            <label className="text-xs text-gray-500 dark:text-zinc-400">
               Colonne
               <select value={form.column_id}
                 onChange={(e) => setForm(f => ({ ...f, column_id: e.target.value as TaskColumn }))}
-                className="block mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white">
+                className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100">
                 {COLUMNS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
             </label>
           </div>
-          <label className="text-xs text-gray-500">
+          <label className="text-xs text-gray-500 dark:text-zinc-400">
             Date limite (optionnelle)
             <input type="date" value={form.due_date}
               onChange={(e) => setForm(f => ({ ...f, due_date: e.target.value }))}
-              className="block mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1]"
+              className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
             />
           </label>
         </div>
 
         <div className="flex gap-2 mt-5">
           <button onClick={onClose}
-            className="flex-1 py-2 rounded-lg border border-gray-200 text-sm text-gray-500 hover:bg-gray-50">
+            className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
             Annuler
           </button>
           <button disabled={!form.title.trim() || saving} onClick={handleSave}
@@ -147,13 +147,13 @@ function TaskCard({
     && task.column_id !== 'done' && task.column_id !== 'archived'
 
   return (
-    <div className={`bg-white border rounded-lg p-3 select-none transition-shadow
-      ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 hover:border-gray-200'}`}>
+    <div className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
+      ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}`}>
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-gray-800 leading-tight">{task.title}</p>
+          <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 leading-tight">{task.title}</p>
           {task.description && (
-            <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{task.description}</p>
+            <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5 line-clamp-2">{task.description}</p>
           )}
           <div className="flex items-center gap-1.5 mt-2 flex-wrap">
             <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${PRIORITY_COLORS[task.priority]}`}>
@@ -244,7 +244,7 @@ function Column({
 
       <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
         <div className={`flex flex-col gap-2 min-h-[120px] rounded-lg p-1.5 transition-colors
-          ${isOver ? 'bg-[#6366f1]/5' : 'bg-gray-50/50'}`}>
+          ${isOver ? 'bg-[#6366f1]/5' : 'bg-gray-50/50 dark:bg-zinc-800/30'}`}>
           {tasks.map(t => (
             <SortableTaskCard key={t.id} task={t} onEdit={onEdit} onDelete={onDelete} />
           ))}
@@ -386,15 +386,15 @@ export default function KanbanPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Toolbar */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 shrink-0 flex-wrap gap-y-2">
-        <h1 className="text-base font-semibold mr-2">Kanban</h1>
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0 flex-wrap gap-y-2">
+        <h1 className="text-base font-semibold mr-2 text-gray-900 dark:text-zinc-50">Kanban</h1>
         <div className="flex items-center gap-1 text-xs">
           {(['all', 'low', 'medium', 'high'] as const).map(p => (
             <button key={p} onClick={() => setPriorityFilter(p)}
               className={`px-2.5 py-1 rounded-full transition-colors
                 ${priorityFilter === p
                   ? 'bg-[#6366f1] text-white'
-                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+                  : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700'}`}>
               {p === 'all' ? 'Tout' : PRIORITY_LABELS[p as TaskPriority]}
             </button>
           ))}

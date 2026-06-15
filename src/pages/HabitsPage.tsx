@@ -37,7 +37,7 @@ function BarChart({ logs, today }: { logs: string[]; today: string }) {
         <div
           key={d}
           title={d}
-          className={`flex-1 rounded-sm ${set.has(d) ? 'bg-[#6366f1]' : 'bg-gray-100'}`}
+          className={`flex-1 rounded-sm ${set.has(d) ? 'bg-[#6366f1]' : 'bg-gray-100 dark:bg-zinc-700'}`}
           style={{ height: set.has(d) ? '100%' : '30%' }}
         />
       ))}
@@ -58,10 +58,10 @@ function MonthCalendar({ logs, today }: { logs: string[]; today: string }) {
 
   return (
     <div className="mt-3">
-      <p className="text-xs text-gray-400 capitalize mb-2">{monthName}</p>
+      <p className="text-xs text-gray-400 dark:text-zinc-500 capitalize mb-2">{monthName}</p>
       <div className="grid grid-cols-7 gap-0.5 text-[10px] text-center">
         {['D','L','M','M','J','V','S'].map((l, i) => (
-          <span key={i} className="text-gray-300 pb-1">{l}</span>
+          <span key={i} className="text-gray-300 dark:text-zinc-600 pb-1">{l}</span>
         ))}
         {cells.map((d, i) => {
           if (d === null) return <span key={`e${i}`} />
@@ -70,7 +70,7 @@ function MonthCalendar({ logs, today }: { logs: string[]; today: string }) {
           const isToday = ds === today
           return (
             <span key={ds} className={`rounded aspect-square flex items-center justify-center
-              ${done ? 'bg-[#6366f1] text-white' : isToday ? 'border border-[#6366f1] text-[#6366f1]' : 'text-gray-400'}`}>
+              ${done ? 'bg-[#6366f1] text-white' : isToday ? 'border border-[#6366f1] text-[#6366f1]' : 'text-gray-400 dark:text-zinc-600'}`}>
               {d}
             </span>
           )
@@ -103,8 +103,8 @@ function HabitForm({
   return (
     <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-50 p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white rounded-xl w-full max-w-md p-5 shadow-xl">
-        <h2 className="font-semibold text-base mb-4">
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl">
+        <h2 className="font-semibold text-base mb-4 text-gray-900 dark:text-zinc-50">
           {initial?.id ? 'Modifier l\'habitude' : 'Nouvelle habitude'}
         </h2>
         <div className="flex flex-col gap-3">
@@ -114,7 +114,7 @@ function HabitForm({
             value={form.name}
             onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1]"
+            className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
           <div className="flex gap-2">
             {(['daily', 'weekly'] as const).map((freq) => (
@@ -123,7 +123,7 @@ function HabitForm({
                 className={`flex-1 py-1.5 rounded-lg text-sm border transition-colors
                   ${form.frequency === freq
                     ? 'border-[#6366f1] bg-[#6366f1]/5 text-[#6366f1]'
-                    : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
+                    : 'border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:border-gray-300 dark:hover:border-zinc-600'}`}>
                 {freq === 'daily' ? 'Quotidien' : 'Hebdomadaire'}
               </button>
             ))}
@@ -132,12 +132,12 @@ function HabitForm({
             Rappel (optionnel)
             <input type="time" value={form.reminder_time}
               onChange={(e) => setForm(f => ({ ...f, reminder_time: e.target.value }))}
-              className="block mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1]" />
+              className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100" />
           </label>
         </div>
         <div className="flex gap-2 mt-5">
           <button onClick={onClose}
-            className="flex-1 py-2 rounded-lg border border-gray-200 text-sm text-gray-500 hover:bg-gray-50">
+            className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
             Annuler
           </button>
           <button disabled={!form.name.trim() || saving} onClick={handleSave}
@@ -251,8 +251,8 @@ export default function HabitsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-semibold">Habitudes</h1>
-          <p className="text-xs text-gray-400 mt-0.5">
+          <h1 className="text-xl font-semibold text-gray-900 dark:text-zinc-50">Habitudes</h1>
+          <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5">
             {doneCount}/{habits.length} aujourd'hui
           </p>
         </div>
@@ -291,7 +291,7 @@ export default function HabitsPage() {
             const expanded = expandedId === habit.id
 
             return (
-              <li key={habit.id} className="bg-white border border-gray-100 rounded-xl overflow-hidden">
+              <li key={habit.id} className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl overflow-hidden">
                 <div className="flex items-center gap-3 p-4">
                   {/* Completion toggle */}
                   <button onClick={() => toggleToday(habit)}
@@ -307,7 +307,7 @@ export default function HabitsPage() {
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium truncate ${done ? 'line-through text-gray-400' : ''}`}>
+                    <p className={`text-sm font-medium truncate ${done ? 'line-through text-gray-400 dark:text-zinc-600' : 'text-gray-800 dark:text-zinc-100'}`}>
                       {habit.name}
                     </p>
                     <div className="flex items-center gap-3 mt-0.5 flex-wrap">
@@ -316,10 +316,10 @@ export default function HabitsPage() {
                           <Flame size={11} />{streak}j
                         </span>
                       )}
-                      <span className="text-xs text-gray-400">7j: {rate7}%</span>
-                      <span className="text-xs text-gray-400">30j: {rate30}%</span>
+                      <span className="text-xs text-gray-400 dark:text-zinc-500">7j: {rate7}%</span>
+                      <span className="text-xs text-gray-400 dark:text-zinc-500">30j: {rate30}%</span>
                       {maxStreak > 1 && (
-                        <span className="text-xs text-gray-400">max: {maxStreak}j</span>
+                        <span className="text-xs text-gray-400 dark:text-zinc-500">max: {maxStreak}j</span>
                       )}
                     </div>
                   </div>
@@ -343,8 +343,8 @@ export default function HabitsPage() {
 
                 {/* Expanded details */}
                 {expanded && (
-                  <div className="px-4 pb-4 border-t border-gray-50 pt-3">
-                    <p className="text-xs text-gray-400 mb-1">30 derniers jours</p>
+                  <div className="px-4 pb-4 border-t border-gray-50 dark:border-zinc-800 pt-3">
+                    <p className="text-xs text-gray-400 dark:text-zinc-500 mb-1">30 derniers jours</p>
                     <BarChart logs={habit.logs} today={today} />
                     <MonthCalendar logs={habit.logs} today={today} />
                   </div>
