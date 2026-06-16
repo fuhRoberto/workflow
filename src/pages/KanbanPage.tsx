@@ -396,7 +396,8 @@ function Column({
   return (
     <div className={`flex flex-col rounded-xl w-full md:min-w-[220px] md:w-[220px] md:shrink-0 transition-all
       ${isOver ? 'ring-2 ring-[#6366f1]/30' : ''}`}
-      ref={setNodeRef}>
+      ref={setNodeRef}
+      data-column-id={col.id}>
       <div className="flex items-center gap-2 px-1 pb-2">
         <span className={`text-xs font-semibold px-2 py-1 rounded-full ${col.color}`}>
           {col.label}

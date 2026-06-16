@@ -338,6 +338,7 @@ function SortableHabitCard({
           <button
             onPointerDown={e => e.stopPropagation()}
             onClick={onEdit}
+            aria-label="Modifier l'habitude"
             className="p-1.5 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors">
             <Edit2 size={13} />
           </button>
