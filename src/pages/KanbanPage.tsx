@@ -8,7 +8,7 @@ import {
   SortableContext, useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Check } from 'lucide-react'
+import { Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Check, GripVertical } from 'lucide-react'
 import type { Task, TaskColumn, TaskPriority } from '../types'
 import { groupByColumn, nextPosition, positionBetween } from '../kanban/kanbanUtils'
 import TagInput, { tagColor } from '../components/TagInput'
@@ -227,7 +227,7 @@ function TaskForm({
 }
 
 function TaskCard({
-  task, onEdit, onDelete, onSubtaskToggle, onSubtaskAdd, isDragging = false,
+  task, onEdit, onDelete, onSubtaskToggle, onSubtaskAdd, isDragging = false, dragHandleProps,
 }: {
   task: Task
   onEdit: (t: Task) => void
@@ -235,6 +235,7 @@ function TaskCard({
   onSubtaskToggle?: (subtask: Task) => void
   onSubtaskAdd?: (parentId: string, title: string) => void
   isDragging?: boolean
+  dragHandleProps?: React.HTMLAttributes<HTMLElement>
 }) {
   const [subtaskExpanded, setSubtaskExpanded] = useState(false)
   const [newSubtask, setNewSubtask] = useState('')
@@ -248,6 +249,10 @@ function TaskCard({
     <div data-task-id={task.id} className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
       ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}`}>
       <div className="flex items-start gap-2">
+        <div {...dragHandleProps}
+          className="touch-none cursor-grab active:cursor-grabbing text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400 shrink-0 mt-0.5">
+          <GripVertical size={12} />
+        </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 leading-tight">{task.title}</p>
           {task.description && (
@@ -359,8 +364,6 @@ function SortableTaskCard({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0 : 1 }}
       {...attributes}
-      {...listeners}
-      className="touch-manipulation cursor-grab active:cursor-grabbing min-w-[280px] md:min-w-0"
     >
       <TaskCard
         task={task}
@@ -368,6 +371,7 @@ function SortableTaskCard({
         onDelete={onDelete}
         onSubtaskToggle={onSubtaskToggle}
         onSubtaskAdd={onSubtaskAdd}
+        dragHandleProps={listeners}
       />
     </div>
   )
@@ -390,7 +394,7 @@ function Column({
   })
 
   return (
-    <div className={`flex flex-col rounded-xl min-w-[220px] w-[220px] shrink-0 transition-all
+    <div className={`flex flex-col rounded-xl w-full md:min-w-[220px] md:w-[220px] md:shrink-0 transition-all
       ${isOver ? 'ring-2 ring-[#6366f1]/30' : ''}`}
       ref={setNodeRef}>
       <div className="flex items-center gap-2 px-1 pb-2">
@@ -406,7 +410,7 @@ function Column({
       </div>
 
       <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-        <div className={`flex flex-row overflow-x-auto md:flex-col gap-2 min-h-[120px] rounded-lg p-1.5 transition-colors
+        <div className={`flex flex-col gap-2 min-h-[60px] rounded-lg p-1.5 transition-colors
           ${isOver ? 'bg-[#6366f1]/5' : 'bg-gray-50/50 dark:bg-zinc-800/30'}`}>
           {tasks.map(t => (
             <SortableTaskCard
@@ -441,7 +445,6 @@ export default function KanbanPage() {
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
   )
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; targetTaskId?: string } | null>(null)
-  const deleteDialogRef = useRef<HTMLDialogElement>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
 
   useEffect(() => {
@@ -496,7 +499,19 @@ export default function KanbanPage() {
         method: 'PUT',
         body: JSON.stringify(taskData),
       })
-      setTasks(prev => prev.map(t => t.id === editingTask.id ? { ...r.task, subtasks: t.subtasks } : t))
+      let updatedSubtasks = editingTask.subtasks ?? []
+      if (drafts?.length) {
+        const newSubs: Task[] = []
+        for (const title of drafts) {
+          const sr = await api<{ task: Task }>('/api/tasks', {
+            method: 'POST',
+            body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: editingTask.id, tags: [], position: 0 }),
+          })
+          newSubs.push(sr.task)
+        }
+        updatedSubtasks = [...updatedSubtasks, ...newSubs]
+      }
+      setTasks(prev => prev.map(t => t.id === editingTask.id ? { ...r.task, subtasks: updatedSubtasks } : t))
     } else {
       const position = nextPosition(tasks.filter(t => t.column_id === taskData.column_id))
       const r = await api<{ task: Task }>('/api/tasks', {
@@ -523,16 +538,14 @@ export default function KanbanPage() {
 
   function requestDeleteTask(task: Task) {
     setDeleteTarget(task)
-    deleteDialogRef.current?.showModal()
   }
 
   async function confirmDeleteTask() {
     const target = deleteTarget
     if (!target) return
-    deleteDialogRef.current?.close()
+    setDeleteTarget(null)
     await api(`/api/tasks/${target.id}`, { method: 'DELETE' })
     setTasks(prev => prev.filter(t => t.id !== target.id))
-    setDeleteTarget(null)
   }
 
   async function handleSubtaskToggle(subtask: Task) {
@@ -665,7 +678,7 @@ export default function KanbanPage() {
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
-          <div className="flex gap-4 p-4 items-start min-h-full mx-auto max-w-screen-xl">
+          <div className="flex flex-col md:flex-row gap-4 p-4 items-start min-h-full mx-auto max-w-screen-xl">
             {COLUMNS.map(col => (
               <Column
                 key={col.id}
@@ -696,21 +709,24 @@ export default function KanbanPage() {
         />
       )}
 
-      <dialog ref={deleteDialogRef}
-        className="rounded-xl p-6 w-80 shadow-xl bg-white dark:bg-zinc-900 text-gray-900 dark:text-zinc-50 backdrop:bg-black/40">
-        <h3 className="font-semibold mb-2">Supprimer cette tâche ?</h3>
-        <p className="text-sm text-gray-500 dark:text-zinc-400 mb-5">Cette action est irréversible.</p>
-        <div className="flex gap-2">
-          <button onClick={() => deleteDialogRef.current?.close()}
-            className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
-            Annuler
-          </button>
-          <button onClick={confirmDeleteTask}
-            className="flex-1 py-2 rounded-lg bg-red-500 text-white text-sm hover:bg-red-600">
-            Supprimer
-          </button>
+      {deleteTarget && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-gray-900 dark:text-zinc-50">
+            <h3 className="font-semibold mb-2">Supprimer cette tâche ?</h3>
+            <p className="text-sm text-gray-500 dark:text-zinc-400 mb-5">Cette action est irréversible.</p>
+            <div className="flex gap-2">
+              <button onClick={() => setDeleteTarget(null)}
+                className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
+                Annuler
+              </button>
+              <button onClick={confirmDeleteTask}
+                className="flex-1 py-2 rounded-lg bg-red-500 text-white text-sm hover:bg-red-600">
+                Supprimer
+              </button>
+            </div>
+          </div>
         </div>
-      </dialog>
+      )}
 
       {contextMenu && (
         <div

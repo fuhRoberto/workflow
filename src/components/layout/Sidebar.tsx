@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { CheckSquare, LayoutDashboard, FileText, Layers, Moon, Sun, ChevronDown } from 'lucide-react'
-import { useTheme } from '../../context/ThemeContext'
+import { CheckSquare, LayoutDashboard, Layers, ChevronDown } from 'lucide-react'
 import { tagColor } from '../TagInput'
 
-type SectionKey = 'habits' | 'kanban' | 'notes'
+type SectionKey = 'habits' | 'kanban'
 
 interface TagSection {
   key: SectionKey
@@ -33,23 +32,20 @@ async function fetchTags(endpoint: string, field: string): Promise<string[]> {
 }
 
 export default function Sidebar() {
-  const { isDark, toggle } = useTheme()
   const navigate = useNavigate()
   const [sections, setSections] = useState<TagSection[]>([
     { key: 'habits', to: '/habits', icon: CheckSquare, label: 'Habitudes', tags: [], open: true },
     { key: 'kanban', to: '/kanban', icon: LayoutDashboard, label: 'Tâches', tags: [], open: true },
-    { key: 'notes', to: '/notes', icon: FileText, label: 'Notes', tags: [], open: true },
   ])
 
   useEffect(() => {
     Promise.all([
       fetchTags('/api/habits', 'habits'),
       fetchTags('/api/tasks', 'tasks'),
-      fetchTags('/api/notes', 'notes'),
-    ]).then(([habitTags, taskTags, noteTags]) => {
+    ]).then(([habitTags, taskTags]) => {
       setSections(prev => prev.map((s, i) => ({
         ...s,
-        tags: [habitTags, taskTags, noteTags][i],
+        tags: [habitTags, taskTags][i],
       })))
     })
   }, [])
@@ -69,10 +65,6 @@ export default function Sidebar() {
         <div className="flex items-center gap-2 px-4 py-5 border-b border-gray-100 dark:border-zinc-800">
           <Layers size={18} className="text-[#6366f1]" />
           <span className="font-semibold text-sm tracking-tight text-gray-900 dark:text-zinc-50">Workflow</span>
-          <button onClick={toggle} title={isDark ? 'Mode clair' : 'Mode sombre'}
-            className="ml-auto p-1.5 rounded-lg text-gray-400 dark:text-zinc-500 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
-            {isDark ? <Sun size={14} /> : <Moon size={14} />}
-          </button>
         </div>
         <nav className="flex flex-col gap-0.5 p-2 flex-1 overflow-y-auto">
           {sections.map(({ key, to, icon: Icon, label, tags, open }) => (
@@ -128,11 +120,6 @@ export default function Sidebar() {
             <span>{label}</span>
           </NavLink>
         ))}
-        <button onClick={toggle}
-          className="flex flex-col items-center gap-1 flex-1 py-3 text-xs text-gray-400 dark:text-zinc-500">
-          {isDark ? <Sun size={20} /> : <Moon size={20} />}
-          <span>{isDark ? 'Clair' : 'Sombre'}</span>
-        </button>
       </nav>
     </>
   )
