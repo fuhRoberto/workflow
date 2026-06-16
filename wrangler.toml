@@ -2,6 +2,9 @@ name = "workflow"
 pages_build_output_dir = "dist"
 compatibility_date = "2025-01-01"
 
+[build]
+command = "npm run build"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "workflow-db"
