@@ -293,7 +293,7 @@ function SortableHabitCard({
     <li ref={setNodeRef} style={style} {...attributes}
       className="relative bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl">
       <div className="flex items-center gap-3 p-4">
-        <div {...listeners} onPointerDown={e => e.stopPropagation()}
+        <div {...listeners}
           className="touch-none cursor-grab active:cursor-grabbing text-gray-300 dark:text-zinc-600 hover:text-gray-400 dark:hover:text-zinc-500 shrink-0 -ml-1">
           <GripVertical size={14} />
         </div>
@@ -330,7 +330,7 @@ function SortableHabitCard({
             )}
             <span className="text-xs text-gray-400 dark:text-zinc-500">7j: {rate7}%</span>
             <span className="text-xs text-gray-400 dark:text-zinc-500">30j: {rate30}%</span>
-            <span className="text-xs text-gray-400 dark:text-zinc-500">1an: {rate365}%</span>
+            <span className="text-xs text-gray-400 dark:text-zinc-500">365j: {rate365}%</span>
           </div>
         </div>
 
