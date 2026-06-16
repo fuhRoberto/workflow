@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  Plus, Flame, ChevronDown, ChevronUp, Edit2, Bell, X, Trash2,
+  Plus, Flame, ChevronDown, ChevronUp, Edit2, Bell, X, Trash2, GripVertical,
   Activity, Apple, Bike, BookOpen, Coffee, Code2, Dumbbell,
   Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
   Star, Sun, Target, Timer, Zap,
@@ -121,8 +121,8 @@ function YearGrid({ logs, today }: { logs: string[]; today: string }) {
 
   return (
     <div className="mt-2">
-      <p className="text-xs text-gray-400 dark:text-zinc-500 mb-2">1 an</p>
-      <div ref={scrollRef} className="flex gap-0.5 overflow-x-auto pb-1">
+      <p className="text-xs text-gray-400 dark:text-zinc-500 mb-2">365j</p>
+      <div ref={scrollRef} className="flex gap-0.5 overflow-x-auto [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
         {weeks.map((week, wi) => (
           <div key={wi} className="flex flex-col gap-0.5 shrink-0">
             {week.map((ds, di) => (
@@ -290,9 +290,13 @@ function SortableHabitCard({
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
 
   return (
-    <li ref={setNodeRef} style={style} {...attributes} {...listeners}
-      className="relative bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl cursor-grab active:cursor-grabbing">
+    <li ref={setNodeRef} style={style} {...attributes}
+      className="relative bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl">
       <div className="flex items-center gap-3 p-4">
+        <div {...listeners} onPointerDown={e => e.stopPropagation()}
+          className="touch-none cursor-grab active:cursor-grabbing text-gray-300 dark:text-zinc-600 hover:text-gray-400 dark:hover:text-zinc-500 shrink-0 -ml-1">
+          <GripVertical size={14} />
+        </div>
         <button
           onPointerDown={e => e.stopPropagation()}
           onClick={onToggle}
@@ -372,7 +376,7 @@ export default function HabitsPage() {
   const notifTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { delay: 200, tolerance: 8 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
   )
 
   useEffect(() => {
@@ -559,21 +563,26 @@ export default function HabitsPage() {
         </div>
       ) : (
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-          <SortableContext items={habits.map(h => h.id)} strategy={verticalListSortingStrategy}>
-            <ul className="flex flex-col gap-3">
-              {habits.filter(h => !tagFilter || h.tags.includes(tagFilter)).map((habit) => (
-                <SortableHabitCard
-                  key={habit.id}
-                  habit={habit}
-                  today={today}
-                  expandedId={expandedId}
-                  onToggle={() => toggleToday(habit)}
-                  onEdit={() => { setEditingHabit(habit); setFormOpen(true) }}
-                  onChevron={() => handleChevron(habit.id)}
-                />
-              ))}
-            </ul>
-          </SortableContext>
+          {(() => {
+            const visibleHabits = habits.filter(h => !tagFilter || h.tags.includes(tagFilter))
+            return (
+              <SortableContext items={visibleHabits.map(h => h.id)} strategy={verticalListSortingStrategy}>
+                <ul className="flex flex-col gap-3">
+                  {visibleHabits.map((habit) => (
+                    <SortableHabitCard
+                      key={habit.id}
+                      habit={habit}
+                      today={today}
+                      expandedId={expandedId}
+                      onToggle={() => toggleToday(habit)}
+                      onEdit={() => { setEditingHabit(habit); setFormOpen(true) }}
+                      onChevron={() => handleChevron(habit.id)}
+                    />
+                  ))}
+                </ul>
+              </SortableContext>
+            )
+          })()}
         </DndContext>
       )}
 
