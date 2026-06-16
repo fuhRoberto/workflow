@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { flushSync } from 'react-dom'
 
 const TAG_PALETTE = [
   'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
@@ -53,6 +54,12 @@ export default function TagInput({ tags, onChange }: { tags: string[]; onChange:
               input.value = ''
             } else if (e.key === 'Backspace' && !input.value && tags.length > 0) {
               onChange(tags.slice(0, -1))
+            }
+          }}
+          onBlur={(e) => {
+            if (e.target.value.trim()) {
+              flushSync(() => addTag(e.target.value))
+              e.target.value = ''
             }
           }}
         />

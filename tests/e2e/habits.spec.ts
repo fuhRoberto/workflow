@@ -43,7 +43,7 @@ test.describe('Habitudes', () => {
     await expect(card.getByRole('button', { name: 'Marquer non fait' })).toBeVisible()
   })
 
-  test('create habit with tag — tag stored and filter works', async ({ page }) => {
+  test('create habit with tag via Enter — tag stored and filter works', async ({ page }) => {
     const name = uid()
     const tag = `habittag${Date.now()}`
 
@@ -54,12 +54,26 @@ test.describe('Habitudes', () => {
     await page.getByRole('button', { name: 'Enregistrer' }).click()
     await expect(page.getByText(name)).toBeVisible()
 
-    // Sidebar loads tags from API — reload so it picks up new tag
     await page.reload()
     await page.waitForLoadState('networkidle')
     await expect(page.getByText(name)).toBeVisible()
+    await expect(page.getByText(new RegExp(tag)).first()).toBeVisible()
+  })
 
-    // Tag visible on habit card (without #) and in sidebar (with #)
+  test('create habit with tag via blur (no Enter) — tag saved', async ({ page }) => {
+    const name = uid()
+    const tag = `blurtag${Date.now()}`
+
+    await page.getByRole('button', { name: 'Ajouter' }).click()
+    await page.getByPlaceholder("Nom de l'habitude").fill(name)
+    // Type tag but do NOT press Enter — blur fires when Save is clicked
+    await page.getByPlaceholder('Ajouter un tag…').fill(tag)
+    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(page.getByText(name)).toBeVisible()
+
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByText(name)).toBeVisible()
     await expect(page.getByText(new RegExp(tag)).first()).toBeVisible()
   })
 
