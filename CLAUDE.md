@@ -7,7 +7,7 @@
 - Cloudflare Pages + Pages Functions (API dans `functions/`)
 - Cloudflare D1 (SQLite) — binding `DB`, database `workflow-db` (ID: `ddb28677-fbb4-478d-984f-9b4354f1eb83`)
 - Auth : Cloudflare Access (externe, aucun code)
-- Tests : Vitest + Testing Library (47 tests)
+- Tests : Vitest + Testing Library
 
 ## Scripts
 ```
@@ -19,31 +19,26 @@ npm run db:migrate:local  # Appliquer migrations D1 en local
 ```
 
 ## Déploiement
-```
-npm run build && npx wrangler pages deploy dist --project-name workflow --branch master
-```
-Auto-deploy GitHub → Cloudflare Pages actif (délai ~2 min après push).
+Auto-deploy GitHub → Cloudflare Pages (~2 min après push).
+Build command défini dans `wrangler.toml` → `[build] command = "npm run build"`.
+Déployé : https://workflow-6t2.pages.dev
 
 ## Structure
 ```
 src/
   components/layout/   # Sidebar (nav + dark mode toggle)
+  components/TagInput.tsx
   context/             # ThemeContext (dark mode, localStorage)
-  pages/               # HabitsPage, KanbanPage, AgendaPage
+  pages/               # HabitsPage, KanbanPage, NotesPage
   habits/              # streakUtils.ts + tests
-  agenda/              # agendaUtils.ts + tests
-  types/index.ts       # Types partagés
-  test/setup.ts        # Setup vitest
+  types/index.ts
+  test/setup.ts
 functions/api/
-  habits.ts                   # GET /api/habits, POST
-  habits/[id].ts              # PUT, DELETE
-  habits/[id]/logs.ts         # POST log
-  habits/[id]/logs/[date].ts  # DELETE log
-  tasks.ts                    # GET /api/tasks, POST
-  tasks/[id].ts               # PUT, DELETE
-  events.ts                   # GET /api/events, POST
-  events/[id].ts              # PUT, DELETE
-migrations/            # SQL migrations D1
+  habits.ts / habits/[id].ts / habits/[id]/logs.ts / habits/[id]/logs/[date].ts
+  habits/reorder.ts
+  tasks.ts / tasks/[id].ts
+  notes.ts / notes/[id].ts
+migrations/
 ```
 
 ## Conventions
@@ -54,31 +49,26 @@ migrations/            # SQL migrations D1
 - Dark mode : classe `.dark` sur `<html>`, toggle via `useTheme()`
 - Couleurs dark : zinc-900/950 bg, zinc-50/100/200 text, zinc-700/800 borders
 
-## État actuel — Phase 5 complète
+## État actuel
 
 ### Habitudes
-- CRUD, streaks, stats 7j/30j, calendrier, notifications navigateur
-- Icônes Lucide par habitude (picker 20 presets, stocké comme nom string)
-- Statistiques globales : taux aujourd'hui, moyenne 30j, meilleure série, record
-- Desktop : popup calendar à droite de la carte (flèche ◂, toggle mois/année)
-- Vue année : heatmap GitHub-style 53×7 jours, 400j de logs fetched
-- Mobile : expand in-place conservé
+- CRUD, streaks, stats 7j/30j/1an, notifications navigateur
+- Icônes Lucide (picker 20 presets, stocké comme nom string)
+- Champs : description, position, tags (JSON D1)
+- `TagInput` composant réutilisable
+- Statistiques globales : taux aujourd'hui, cette année
+- Expand unifié PC+mobile : heatmap "1 an" (53×7) inline sous la carte, auto-scroll vers la droite
 
 ### Kanban
-- 5 colonnes toujours visibles (dont Archivé sans toggle)
-- Drag full-card (PointerSensor, mobile-compatible), plus de grip handle
-- Tags : chip input, badges colorés sur les cartes, filtre par tag dans toolbar
-- Dropdowns custom (priority, colonne) remplacent les `<select>` natifs
-- Sous-tâches : inline quick-add par carte, checkbox done/todo
-- Tags stockés JSON en D1, subtasks = tasks avec `parent_task_id`
+- 5 colonnes toujours visibles (dont Archivé)
+- Drag full-card (TouchSensor + PointerSensor), layout mobile dédié
+- Context menu, delete dialog avec confirmation
+- Tags (JSON D1), sous-tâches (`parent_task_id`), filtre par tag
+- Dropdowns custom (priority, colonne)
 
-### Agenda
-- Vue semaine : grille temporelle 1px/min, blocs positionnés absolument par start_at + height par duration_minutes
-- Formulaire : toggle durée-minutes / heure-de-fin (calcule duration_minutes)
-- Color picker (12 couleurs preset), blocs colorés en conséquence
-- Vue mois : inchangée + dots colorés
+### Notes
+- CRUD via API : GET/POST `/api/notes`, PUT/DELETE `/api/notes/:id`
+- Sidebar tags : filtre par tag
 
 ### Infra
-- Migration D1 `0002_phase5.sql` : colonnes icon, tags, parent_task_id, color
-- 47 tests Vitest passants
-- Déployé : https://workflow-6t2.pages.dev
+- Migrations D1 : `0002_phase5.sql` (icon, tags, parent_task_id, color), `0003_phase6.sql` (habits description/position/tags + notes)
