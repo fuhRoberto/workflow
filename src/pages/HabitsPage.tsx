@@ -19,7 +19,6 @@ import TagInput from '../components/TagInput'
 import {
   calculateCurrentStreak,
   completionRate,
-  lastNDays,
 } from '../habits/streakUtils'
 
 interface HabitWithLogs extends Habit {
@@ -96,61 +95,10 @@ function GlobalStats({ habits, today }: { habits: HabitWithLogs[]; today: string
   )
 }
 
-function BarChart({ logs, today }: { logs: string[]; today: string }) {
-  const days = lastNDays(today, 30)
-  const set = new Set(logs)
-  return (
-    <div className="flex items-end gap-0.5 h-8 mt-1">
-      {days.map((d) => (
-        <div
-          key={d}
-          title={d}
-          className={`flex-1 rounded-sm ${set.has(d) ? 'bg-[#6366f1]' : 'bg-gray-100 dark:bg-zinc-700'}`}
-          style={{ height: set.has(d) ? '100%' : '30%' }}
-        />
-      ))}
-    </div>
-  )
-}
-
-function MonthCalendar({ logs, today }: { logs: string[]; today: string }) {
-  const set = new Set(logs)
-  const [year, month] = today.split('-').map(Number)
-  const rawFirstDay = new Date(Date.UTC(year, month - 1, 1)).getUTCDay()
-  const firstDay = (rawFirstDay + 6) % 7 // Monday=0, Sunday=6
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  const monthName = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('fr-FR', {
-    month: 'long', year: 'numeric', timeZone: 'UTC',
-  })
-  const cells: (number | null)[] = Array(firstDay).fill(null)
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d)
-
-  return (
-    <div className="mt-2">
-      <p className="text-xs text-gray-400 dark:text-zinc-500 capitalize mb-2">{monthName}</p>
-      <div className="grid grid-cols-7 gap-0.5 text-[10px] text-center">
-        {['Lu','Ma','Me','Je','Ve','Sa','Di'].map((l, i) => (
-          <span key={i} className="text-gray-300 dark:text-zinc-600 pb-1">{l}</span>
-        ))}
-        {cells.map((d, i) => {
-          if (d === null) return <span key={`e${i}`} />
-          const ds = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`
-          const done = set.has(ds)
-          const isToday = ds === today
-          return (
-            <span key={ds} className={`rounded aspect-square flex items-center justify-center
-              ${done ? 'bg-[#6366f1] text-white' : isToday ? 'border border-[#6366f1] text-[#6366f1]' : 'text-gray-400 dark:text-zinc-600'}`}>
-              {d}
-            </span>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
 
 function YearGrid({ logs, today }: { logs: string[]; today: string }) {
   const set = new Set(logs)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const start = new Date(today + 'T00:00:00Z')
   start.setUTCDate(start.getUTCDate() - 52 * 7)
   start.setUTCDate(start.getUTCDate() - start.getUTCDay())
@@ -167,10 +115,14 @@ function YearGrid({ logs, today }: { logs: string[]; today: string }) {
     weeks.push(week)
   }
 
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollLeft = scrollRef.current.scrollWidth
+  }, [])
+
   return (
     <div className="mt-2">
-      <p className="text-xs text-gray-400 dark:text-zinc-500 mb-2">12 derniers mois</p>
-      <div className="flex gap-0.5 overflow-x-auto pb-1">
+      <p className="text-xs text-gray-400 dark:text-zinc-500 mb-2">1 an</p>
+      <div ref={scrollRef} className="flex gap-0.5 overflow-x-auto pb-1">
         {weeks.map((week, wi) => (
           <div key={wi} className="flex flex-col gap-0.5 shrink-0">
             {week.map((ds, di) => (
@@ -190,29 +142,6 @@ function YearGrid({ logs, today }: { logs: string[]; today: string }) {
   )
 }
 
-function HabitPopover({ logs, today, onClose }: { logs: string[]; today: string; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [onClose])
-
-  return (
-    <div ref={ref} className="absolute top-full left-0 z-30 mt-1 w-72 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl shadow-xl p-4">
-      <div className="flex items-center justify-between mb-1">
-        <span className="text-xs font-medium text-gray-500 dark:text-zinc-400">Calendrier</span>
-        <button onClick={onClose} className="text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400">
-          <X size={14} />
-        </button>
-      </div>
-      <MonthCalendar logs={logs} today={today} />
-    </div>
-  )
-}
 
 function HabitForm({
   initial, onSave, onClose, onDeleteRequest,
@@ -339,17 +268,15 @@ function HabitForm({
 }
 
 function SortableHabitCard({
-  habit, today, expandedId, popoverId,
-  onToggle, onEdit, onChevron, onPopoverClose,
+  habit, today, expandedId,
+  onToggle, onEdit, onChevron,
 }: {
   habit: HabitWithLogs
   today: string
   expandedId: string | null
-  popoverId: string | null
   onToggle: () => void
   onEdit: () => void
   onChevron: () => void
-  onPopoverClose: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: habit.id })
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }
@@ -359,8 +286,7 @@ function SortableHabitCard({
   const rate7 = completionRate(habit.logs, 7, today)
   const rate30 = completionRate(habit.logs, 30, today)
   const rate365 = completionRate(habit.logs, 365, today)
-  const mobileExpanded = expandedId === habit.id
-  const desktopOpen = popoverId === habit.id
+  const expanded = expandedId === habit.id
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
 
   return (
@@ -370,6 +296,7 @@ function SortableHabitCard({
         <button
           onPointerDown={e => e.stopPropagation()}
           onClick={onToggle}
+          aria-label={done ? 'Marquer non fait' : 'Marquer fait'}
           className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors
             ${done ? 'bg-[#6366f1] border-[#6366f1]' : 'border-gray-300 hover:border-[#6366f1]'}`}>
           {done && (
@@ -414,25 +341,14 @@ function SortableHabitCard({
             onPointerDown={e => e.stopPropagation()}
             onClick={onChevron}
             className="p-1.5 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors">
-            {(mobileExpanded || desktopOpen) ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile: inline expand */}
-      {mobileExpanded && (
-        <div className="md:hidden px-4 pb-4 border-t border-gray-50 dark:border-zinc-800 pt-3">
-          <p className="text-xs text-gray-400 dark:text-zinc-500 mb-1">30 derniers jours</p>
-          <BarChart logs={habit.logs} today={today} />
-          <MonthCalendar logs={habit.logs} today={today} />
+      {expanded && (
+        <div className="px-4 pb-4 border-t border-gray-50 dark:border-zinc-800 pt-3">
           <YearGrid logs={habit.logs} today={today} />
-        </div>
-      )}
-
-      {/* Desktop: popover below card */}
-      {desktopOpen && (
-        <div className="hidden md:block">
-          <HabitPopover logs={habit.logs} today={today} onClose={onPopoverClose} />
         </div>
       )}
     </li>
@@ -450,7 +366,6 @@ export default function HabitsPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingHabit, setEditingHabit] = useState<HabitWithLogs | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [popoverId, setPopoverId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<HabitWithLogs | null>(null)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const deleteDialogRef = useRef<HTMLDialogElement>(null)
@@ -586,13 +501,7 @@ export default function HabitsPage() {
   }
 
   function handleChevron(id: string) {
-    if (window.innerWidth >= 768) {
-      setPopoverId(prev => prev === id ? null : id)
-      setExpandedId(null)
-    } else {
-      setExpandedId(prev => prev === id ? null : id)
-      setPopoverId(null)
-    }
+    setExpandedId(prev => prev === id ? null : id)
   }
 
   if (loading) return (
@@ -658,11 +567,9 @@ export default function HabitsPage() {
                   habit={habit}
                   today={today}
                   expandedId={expandedId}
-                  popoverId={popoverId}
                   onToggle={() => toggleToday(habit)}
                   onEdit={() => { setEditingHabit(habit); setFormOpen(true) }}
                   onChevron={() => handleChevron(habit.id)}
-                  onPopoverClose={() => setPopoverId(null)}
                 />
               ))}
             </ul>
