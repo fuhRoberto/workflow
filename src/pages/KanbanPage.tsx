@@ -364,6 +364,7 @@ function SortableTaskCard({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0 : 1 }}
       {...attributes}
+      className="w-44 shrink-0 md:w-auto md:shrink"
     >
       <TaskCard
         task={task}

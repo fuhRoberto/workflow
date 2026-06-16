@@ -59,8 +59,8 @@ test.describe('Habitudes', () => {
     await page.waitForLoadState('networkidle')
     await expect(page.getByText(name)).toBeVisible()
 
-    // Sidebar shows tag with # prefix; getByText matches substrings
-    await expect(page.getByText(new RegExp(tag))).toBeVisible()
+    // Tag visible on habit card (without #) and in sidebar (with #)
+    await expect(page.getByText(new RegExp(tag)).first()).toBeVisible()
   })
 
   test('no Leaf icon in habit icon presets', async ({ page }) => {
