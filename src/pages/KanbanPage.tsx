@@ -274,12 +274,14 @@ function TaskCard({
           <button
             onPointerDown={e => e.stopPropagation()}
             onClick={() => onEdit(task)}
+            aria-label="Modifier"
             className="p-1 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors">
             <Pencil size={11} />
           </button>
-          <button
+<button
             onPointerDown={e => e.stopPropagation()}
             onClick={() => onDelete(task)}
+            aria-label="Supprimer"
             className="p-1 text-gray-300 hover:text-red-400 rounded transition-colors">
             <Trash2 size={11} />
           </button>
@@ -397,6 +399,7 @@ function Column({
         </span>
         <span className="text-xs text-gray-400 dark:text-zinc-500 ml-auto">{tasks.length}</span>
         <button onClick={() => onAdd(col.id)}
+          aria-label={`Ajouter dans ${col.label}`}
           className="text-gray-300 hover:text-[#6366f1] transition-colors">
           <Plus size={14} />
         </button>
