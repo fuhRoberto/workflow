@@ -291,7 +291,7 @@ function SortableHabitCard({
 
   return (
     <li ref={setNodeRef} style={style} {...attributes}
-      className="relative bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl select-none overflow-hidden">
+      className="relative bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl select-none">
       <div className="flex items-center gap-3 p-4">
         <div {...listeners}
           className="touch-none cursor-grab active:cursor-grabbing text-gray-300 dark:text-zinc-600 hover:text-gray-400 dark:hover:text-zinc-500 shrink-0 -ml-1">
@@ -388,8 +388,13 @@ export default function HabitsPage() {
   )
 
   useEffect(() => {
-    const id = setInterval(() => setToday(todayUTC()), 60_000)
-    return () => clearInterval(id)
+    function refresh() { setToday(todayUTC()) }
+    const id = setInterval(refresh, 60_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [])
 
   useEffect(() => {
@@ -476,6 +481,7 @@ export default function HabitsPage() {
       })
       setHabits(prev => [...prev, { ...r.habit, logs: [] }])
     }
+    window.dispatchEvent(new CustomEvent('workflow-data-changed'))
     setFormOpen(false)
     setEditingHabit(null)
   }
@@ -490,6 +496,7 @@ export default function HabitsPage() {
     setDeleteTarget(null)
     await api(`/api/habits/${target.id}`, { method: 'DELETE' })
     setHabits(prev => prev.filter(h => h.id !== target.id))
+    window.dispatchEvent(new CustomEvent('workflow-data-changed'))
     setFormOpen(false)
     setEditingHabit(null)
   }

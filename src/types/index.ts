@@ -12,13 +12,6 @@ export interface Habit {
   archived_at?: string
 }
 
-export interface HabitLog {
-  id: string
-  habit_id: string
-  completed_date: string
-  created_at: string
-}
-
 export type TaskColumn = 'idea' | 'todo' | 'in_progress' | 'done' | 'archived'
 export type TaskPriority = 'low' | 'medium' | 'high'
 

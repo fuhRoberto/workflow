@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { CheckSquare, LayoutDashboard, Layers, ChevronDown } from 'lucide-react'
 import { tagColor } from '../TagInput'
 
@@ -33,21 +33,26 @@ async function fetchTags(endpoint: string, field: string): Promise<string[]> {
 
 export default function Sidebar() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [version, setVersion] = useState(0)
   const [sections, setSections] = useState<TagSection[]>([
     { key: 'habits', to: '/habits', icon: CheckSquare, label: 'Habitudes', tags: [], open: true },
     { key: 'kanban', to: '/kanban', icon: LayoutDashboard, label: 'Tâches', tags: [], open: true },
   ])
 
   useEffect(() => {
-    Promise.all([
-      fetchTags('/api/habits', 'habits'),
-      fetchTags('/api/tasks', 'tasks'),
-    ]).then(([habitTags, taskTags]) => {
-      setSections(prev => prev.map((s, i) => ({
+    fetchTags('/api/tasks', 'tasks').then(taskTags => {
+      setSections(prev => prev.map(s => ({
         ...s,
-        tags: [habitTags, taskTags][i],
+        tags: s.key === 'kanban' ? taskTags : [],
       })))
     })
+  }, [location.pathname, version])
+
+  useEffect(() => {
+    const reload = () => setVersion(v => v + 1)
+    window.addEventListener('workflow-data-changed', reload)
+    return () => window.removeEventListener('workflow-data-changed', reload)
   }, [])
 
   function toggleSection(key: SectionKey) {

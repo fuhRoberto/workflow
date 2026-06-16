@@ -534,6 +534,7 @@ export default function KanbanPage() {
         setTasks(prev => [...prev, r.task])
       }
     }
+    window.dispatchEvent(new CustomEvent('workflow-data-changed'))
     setFormOpen(false)
     setEditingTask(null)
   }
@@ -548,6 +549,7 @@ export default function KanbanPage() {
     setDeleteTarget(null)
     await api(`/api/tasks/${target.id}`, { method: 'DELETE' })
     setTasks(prev => prev.filter(t => t.id !== target.id))
+    window.dispatchEvent(new CustomEvent('workflow-data-changed'))
   }
 
   async function handleSubtaskToggle(subtask: Task) {
