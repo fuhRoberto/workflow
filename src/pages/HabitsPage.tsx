@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { Habit } from '../types'
-import TagInput from '../components/TagInput'
+import TagInput, { tagColor } from '../components/TagInput'
 import {
   calculateCurrentStreak,
   completionRate,
@@ -291,7 +291,7 @@ function SortableHabitCard({
 
   return (
     <li ref={setNodeRef} style={style} {...attributes}
-      className="relative bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl select-none">
+      className="relative bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl select-none overflow-hidden">
       <div className="flex items-center gap-3 p-4">
         <div {...listeners}
           className="touch-none cursor-grab active:cursor-grabbing text-gray-300 dark:text-zinc-600 hover:text-gray-400 dark:hover:text-zinc-500 shrink-0 -ml-1">
@@ -332,6 +332,13 @@ function SortableHabitCard({
             <span className="text-xs text-gray-400 dark:text-zinc-500 shrink-0">30j: {rate30}%</span>
             <span className="text-xs text-gray-400 dark:text-zinc-500 shrink-0">365j: {rate365}%</span>
           </div>
+          {habit.tags?.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-1">
+              {habit.tags.map(tag => (
+                <span key={tag} className={`text-[10px] px-1.5 py-0.5 rounded-full ${tagColor(tag)}`}>{tag}</span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1">
@@ -412,7 +419,7 @@ export default function HabitsPage() {
     }
   }, [])
 
-  useEffect(() => { loadHabits() }, [loadHabits])
+  useEffect(() => { loadHabits() }, [today, loadHabits])
 
   useEffect(() => {
     if (!('Notification' in window) || Notification.permission !== 'granted') return

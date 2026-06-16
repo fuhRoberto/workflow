@@ -256,7 +256,7 @@ function TaskCard({
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 leading-tight">{task.title}</p>
           {task.description && (
-            <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5 line-clamp-2">{task.description}</p>
+            <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5">{task.description}</p>
           )}
           <div className="flex items-center gap-1.5 mt-2 flex-wrap">
             <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${PRIORITY_COLORS[task.priority]}`}>
@@ -411,7 +411,7 @@ function Column({
       </div>
 
       <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-        <div className={`flex flex-col gap-2 min-h-[60px] rounded-lg p-1.5 transition-colors
+        <div className={`flex flex-row overflow-x-auto md:flex-col gap-2 min-h-[60px] rounded-lg p-1.5 transition-colors
           ${isOver ? 'bg-[#6366f1]/5' : 'bg-gray-50/50 dark:bg-zinc-800/30'}`}>
           {tasks.map(t => (
             <SortableTaskCard
@@ -679,7 +679,7 @@ export default function KanbanPage() {
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
-          <div className="flex flex-col md:flex-row gap-4 p-4 items-start min-h-full mx-auto max-w-screen-xl">
+          <div className="flex flex-col md:flex-row gap-4 p-4 pb-24 md:pb-4 items-start min-h-full mx-auto max-w-screen-xl">
             {COLUMNS.map(col => (
               <Column
                 key={col.id}
