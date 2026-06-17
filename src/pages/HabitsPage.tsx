@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  DndContext, DragOverlay, PointerSensor, useSensor, useSensors,
+  DndContext, DragOverlay, PointerSensor, TouchSensor, useSensor, useSensors,
   type DragStartEvent, type DragEndEvent,
 } from '@dnd-kit/core'
 import {
@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  Plus, Flame, ChevronDown, ChevronUp, Edit2, Bell, Trash2, GripVertical,
+  Plus, Flame, Edit2, Trash2, GripVertical, X,
   ChevronLeft, ChevronRight,
   Activity, Apple, Bike, BookOpen, Coffee, Code2, Dumbbell,
   Heart, Moon, Music, Pencil, ShoppingCart, Smile,
@@ -16,58 +16,30 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { Habit } from '../types'
-import {
-  calculateCurrentStreak,
-  completionRate,
-} from '../habits/streakUtils'
+import { calculateCurrentStreak } from '../habits/streakUtils'
 
 type HabitLog = { date: string; count: number }
-
-interface HabitWithLogs extends Habit {
-  logs: HabitLog[]
-}
-
+type HabitWithLogs = Habit & { logs: HabitLog[] }
 type HabitFormData = {
   name: string
   frequency: 'daily' | 'weekly'
-  reminder_time: string
   icon: string
   description: string
   target_count: number
 }
 
-const PRESET_ICONS: { name: string; Icon: LucideIcon }[] = [
-  { name: 'Activity', Icon: Activity },
-  { name: 'Apple', Icon: Apple },
-  { name: 'Bike', Icon: Bike },
-  { name: 'BookOpen', Icon: BookOpen },
-  { name: 'Coffee', Icon: Coffee },
-  { name: 'Code2', Icon: Code2 },
-  { name: 'Dumbbell', Icon: Dumbbell },
-  { name: 'Flame', Icon: Flame },
-  { name: 'Heart', Icon: Heart },
-  { name: 'Moon', Icon: Moon },
-  { name: 'Music', Icon: Music },
-  { name: 'Pencil', Icon: Pencil },
-  { name: 'ShoppingCart', Icon: ShoppingCart },
-  { name: 'Smile', Icon: Smile },
-  { name: 'Star', Icon: Star },
-  { name: 'Sun', Icon: Sun },
-  { name: 'Target', Icon: Target },
-  { name: 'Timer', Icon: Timer },
-  { name: 'Zap', Icon: Zap },
-]
-
-const ICON_MAP: Record<string, LucideIcon> = Object.fromEntries(
-  PRESET_ICONS.map(({ name, Icon }) => [name, Icon])
-)
-
-const MONTH_NAMES = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc']
-const DAY_NAMES = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
-
-function todayUTC(): string {
-  return new Date().toISOString().slice(0, 10)
+const ICON_MAP: Record<string, LucideIcon> = {
+  Activity, Apple, Bike, BookOpen, Coffee, Code2, Dumbbell,
+  Heart, Moon, Music, Pencil, ShoppingCart, Smile,
+  Star, Sun, Target, Timer, Zap,
 }
+
+const PRESET_ICONS = Object.entries(ICON_MAP).map(([name, Icon]) => ({ name, Icon }))
+
+const MONTH_NAMES_LONG = [
+  'Janvier','Février','Mars','Avril','Mai','Juin',
+  'Juillet','Août','Septembre','Octobre','Novembre','Décembre',
+]
 
 async function api<T>(url: string, opts?: RequestInit): Promise<T> {
   const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts })
@@ -75,82 +47,69 @@ async function api<T>(url: string, opts?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
-function getLogCount(logs: HabitLog[], date: string): number {
-  return logs.find(l => l.date === date)?.count ?? 0
+function todayUTC(): string {
+  return new Date().toISOString().slice(0, 10)
 }
 
-function isCompleted(logs: HabitLog[], date: string, targetCount: number): boolean {
-  return getLogCount(logs, date) >= targetCount
+function isDesktop(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
+}
+
+function getLogCount(logs: HabitLog[], date: string): number {
+  return logs.find(l => l.date === date)?.count ?? 0
 }
 
 function datesCompleted(logs: HabitLog[], targetCount: number): string[] {
   return logs.filter(l => l.count >= targetCount).map(l => l.date)
 }
 
-function StatCard({ label, value, sub }: { label: string; value: string; sub: string }) {
-  return (
-    <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl p-3">
-      <p className="text-xs text-gray-400 dark:text-zinc-500">{label}</p>
-      <p className="text-xl font-bold text-gray-900 dark:text-zinc-50 mt-0.5">{value}</p>
-      <p className="text-xs text-gray-400 dark:text-zinc-500">{sub}</p>
-    </div>
-  )
+function gridCellColor(count: number, targetCount: number): string {
+  if (count === 0) return 'bg-gray-100 dark:bg-zinc-700'
+  if (targetCount <= 1) return 'bg-[#6366f1]'
+  const ratio = Math.min(count / targetCount, 1)
+  if (ratio >= 1)    return 'bg-[#6366f1]'
+  if (ratio >= 0.75) return 'bg-[#6366f1]/80'
+  if (ratio >= 0.5)  return 'bg-[#6366f1]/60'
+  if (ratio >= 0.25) return 'bg-[#6366f1]/40'
+  return 'bg-[#6366f1]/20'
 }
 
-function GlobalStats({ habits, today }: { habits: HabitWithLogs[]; today: string }) {
-  if (habits.length === 0) return null
-  const doneToday = habits.filter(h => isCompleted(h.logs, today, h.target_count ?? 1)).length
-  const yearStart = `${today.slice(0, 4)}-01-01`
-  const yearCount = habits.reduce((sum, h) =>
-    sum + h.logs.filter(l => l.date >= yearStart && l.count >= (h.target_count ?? 1)).length, 0)
+function YearGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount: number; today: string }) {
+  const end = new Date(today + 'T00:00:00')
+  const start = new Date(end)
+  start.setDate(start.getDate() - 364)
+  const dow = (start.getDay() + 6) % 7
+  start.setDate(start.getDate() - dow)
 
-  return (
-    <div className="grid grid-cols-2 gap-3 mb-6">
-      <StatCard label="Aujourd'hui" value={`${doneToday}/${habits.length}`} sub="complétées" />
-      <StatCard label="Cette année" value={`${yearCount}`} sub="complétées au total" />
-    </div>
-  )
-}
-
-function YearGrid({ logs, today }: { logs: string[]; today: string }) {
-  const set = new Set(logs)
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const start = new Date(today + 'T00:00:00Z')
-  start.setUTCDate(start.getUTCDate() - 52 * 7)
-  start.setUTCDate(start.getUTCDate() - start.getUTCDay())
-
-  const weeks: (string | null)[][] = []
-  for (let w = 0; w < 53; w++) {
-    const week: (string | null)[] = []
+  const weeks: { date: string; count: number }[][] = []
+  const cur = new Date(start)
+  while (cur <= end) {
+    const week: { date: string; count: number }[] = []
     for (let d = 0; d < 7; d++) {
-      const date = new Date(start)
-      date.setUTCDate(start.getUTCDate() + w * 7 + d)
-      const ds = date.toISOString().slice(0, 10)
-      week.push(ds <= today ? ds : null)
+      const ds = cur.toISOString().slice(0, 10)
+      week.push({ date: ds, count: getLogCount(logs, ds) })
+      cur.setDate(cur.getDate() + 1)
     }
     weeks.push(week)
   }
 
-  useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollLeft = scrollRef.current.scrollWidth
-  }, [])
-
   return (
-    <div ref={scrollRef} className="flex gap-0.5 overflow-x-scroll pb-0.5 [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
-      {weeks.map((week, wi) => (
-        <div key={wi} className="flex flex-col gap-0.5 shrink-0">
-          {week.map((ds, di) => (
-            <div
-              key={di}
-              title={ds ?? ''}
-              className={`w-2.5 h-2.5 rounded-sm ${
-                ds === null ? 'opacity-0' :
-                set.has(ds) ? 'bg-[#6366f1]' : 'bg-gray-100 dark:bg-zinc-700'
-              }`}
-            />
-          ))}
-        </div>
-      ))}
+    <div className="w-full overflow-x-auto">
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))`, gap: '2px' }}>
+        {weeks.map((week, wi) => (
+          <div key={wi} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            {week.map(({ date, count }) => (
+              <div
+                key={date}
+                title={`${date}: ${count}/${targetCount}`}
+                className={`w-full aspect-square rounded-[2px] ${
+                  date > today ? 'bg-transparent' : gridCellColor(count, targetCount)
+                }`}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -162,26 +121,16 @@ function HabitCalendar({
   today: string
   onSetCount: (date: string, count: number) => void
 }) {
-  const [viewDate, setViewDate] = useState(() => {
-    const d = new Date(today + 'T00:00:00Z')
-    return { year: d.getUTCFullYear(), month: d.getUTCMonth() }
-  })
-
-  const { year, month } = viewDate
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const firstDOW = new Date(year, month, 1).getDay()
-  const startOffset = (firstDOW + 6) % 7
   const targetCount = habit.target_count ?? 1
+  const [viewDate, setViewDate] = useState(() => {
+    const d = new Date(today + 'T00:00:00')
+    return { year: d.getFullYear(), month: d.getMonth() }
+  })
+  const [retroactive, setRetroactive] = useState(false)
+  const { year, month } = viewDate
 
-  const days: (string | null)[] = []
-  for (let i = 0; i < startOffset; i++) days.push(null)
-  for (let d = 1; d <= daysInMonth; d++) {
-    days.push(`${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`)
-  }
-
-  const todayYear = parseInt(today.slice(0, 4))
-  const todayMonth = parseInt(today.slice(5, 7)) - 1
-  const canGoNext = year < todayYear || (year === todayYear && month < todayMonth)
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const firstDOW = (new Date(year, month, 1).getDay() + 6) % 7
 
   function navigate(delta: -1 | 1) {
     setViewDate(v => {
@@ -190,93 +139,181 @@ function HabitCalendar({
     })
   }
 
+  function handleDayClick(ds: string) {
+    if (!retroactive && ds < today) return
+    if (ds > today) return
+    const cur = getLogCount(habit.logs, ds)
+    if (targetCount === 1) {
+      onSetCount(ds, cur >= 1 ? 0 : 1)
+    } else {
+      onSetCount(ds, cur >= targetCount ? 0 : cur + 1)
+    }
+  }
+
+  const cells: (string | null)[] = []
+  for (let i = 0; i < firstDOW; i++) cells.push(null)
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push(`${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`)
+  }
+
   return (
-    <div className="px-3 pb-3 pt-2 border-t border-gray-100 dark:border-zinc-800">
+    <div className="px-5 pb-5">
+      <div className="flex items-center justify-between mb-3">
+        <button onClick={() => navigate(-1)}
+          className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-400 transition-colors">
+          <ChevronLeft size={14} />
+        </button>
+        <span className="text-sm font-medium text-gray-700 dark:text-zinc-200">
+          {MONTH_NAMES_LONG[month]} {year}
+        </span>
+        <button onClick={() => navigate(1)}
+          className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-400 transition-colors">
+          <ChevronRight size={14} />
+        </button>
+      </div>
+
       <div className="grid grid-cols-7 mb-1">
-        {DAY_NAMES.map(d => (
-          <div key={d} className="text-center text-[10px] text-gray-400 dark:text-zinc-500 py-1">{d}</div>
+        {['L','M','M','J','V','S','D'].map((d, i) => (
+          <div key={i} className="text-center text-[9px] text-gray-400 dark:text-zinc-500 py-0.5">{d}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-0.5">
-        {days.map((ds, i) => {
-          if (!ds) return <div key={i} />
-          const isPast = ds <= today
-          const isToday = ds === today
+
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((ds, i) => {
+          if (ds === null) return <div key={i} />
           const count = getLogCount(habit.logs, ds)
           const done = count >= targetCount
-          const partial = count > 0 && count < targetCount
+          const isPast = ds < today
+          const isFuture = ds > today
+          const isToday = ds === today
+          const clickable = isToday || (retroactive && isPast)
 
           return (
             <button
               key={ds}
-              disabled={!isPast}
-              onClick={() => {
-                if (done) {
-                  onSetCount(ds, 0)
-                } else if (targetCount > 1) {
-                  onSetCount(ds, count + 1)
-                } else {
-                  onSetCount(ds, 1)
-                }
-              }}
+              onClick={() => handleDayClick(ds)}
+              disabled={isFuture || (!retroactive && isPast)}
               className={[
-                'aspect-square rounded-lg flex items-center justify-center text-xs font-medium transition-colors',
-                isToday ? 'ring-2 ring-[#6366f1] ring-offset-1 dark:ring-offset-zinc-900' : '',
-                done
-                  ? 'bg-[#6366f1] text-white'
-                  : partial
-                  ? 'bg-[#6366f1]/25 text-[#6366f1] dark:text-[#818cf8]'
-                  : isPast
-                  ? 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700'
-                  : 'text-gray-300 dark:text-zinc-700 cursor-default',
+                'aspect-square rounded-lg flex flex-col items-center justify-center text-[10px] gap-0.5 transition-colors',
+                isFuture ? 'opacity-20 cursor-default' :
+                done ? 'bg-[#6366f1] text-white' :
+                targetCount > 1 && count > 0 ? gridCellColor(count, targetCount) + ' text-white' :
+                isToday ? 'ring-1 ring-[#6366f1] text-[#6366f1] hover:bg-[#6366f1]/10' :
+                clickable ? 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800' :
+                'text-gray-400 dark:text-zinc-600 opacity-60 cursor-default',
               ].join(' ')}
             >
-              {parseInt(ds.slice(-2), 10)}
+              <span>{new Date(ds + 'T00:00:00').getDate()}</span>
+              {targetCount > 1 && count > 0 && !done && (
+                <span className="text-[8px] opacity-80">{count}/{targetCount}</span>
+              )}
             </button>
           )
         })}
       </div>
+
       <div className="flex items-center justify-between mt-3">
-        <span className="text-xs text-gray-500 dark:text-zinc-400 font-medium">
-          {MONTH_NAMES[month]} {year}
+        <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-zinc-400 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={retroactive}
+            onChange={e => setRetroactive(e.target.checked)}
+            className="w-3.5 h-3.5 accent-[#6366f1]"
+          />
+          Jours passés
+        </label>
+        <span className="text-xs text-gray-400 dark:text-zinc-500">
+          {habit.logs.filter(l => {
+            const d = new Date(l.date + 'T00:00:00')
+            return d.getFullYear() === year && d.getMonth() === month && l.count >= targetCount
+          }).length} / {daysInMonth} complétés
         </span>
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => navigate(-1)}
-            className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
-            <ChevronLeft size={12} />
-          </button>
-          <button
-            onClick={() => setViewDate({ year: todayYear, month: todayMonth })}
-            className="text-[10px] text-gray-400 dark:text-zinc-500 px-2 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors">
-            Auj.
-          </button>
-          <button
-            onClick={() => navigate(1)}
-            disabled={!canGoNext}
-            className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-            <ChevronRight size={12} />
-          </button>
+      </div>
+    </div>
+  )
+}
+
+function HabitDetailModal({
+  habit, today, onClose, onEdit, onSetCount,
+}: {
+  habit: HabitWithLogs
+  today: string
+  onClose: () => void
+  onEdit: () => void
+  onSetCount: (date: string, count: number) => void
+}) {
+  const targetCount = habit.target_count ?? 1
+  const completed = datesCompleted(habit.logs, targetCount)
+  const streak = calculateCurrentStreak(completed, today)
+  const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/50 flex items-end md:items-center justify-center z-50"
+      onClick={e => e.target === e.currentTarget && onClose()}
+    >
+      <div className="bg-white dark:bg-zinc-900 rounded-t-2xl md:rounded-2xl w-full max-w-lg shadow-2xl max-h-[92dvh] overflow-y-auto">
+        <div className="flex items-start gap-3 p-5 pb-3">
+          <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
+            {HabitIcon
+              ? <HabitIcon size={24} className="text-[#6366f1]" />
+              : <span className="text-lg font-bold text-gray-400">{habit.name.slice(0, 1).toUpperCase()}</span>
+            }
+          </div>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-base font-semibold text-gray-900 dark:text-zinc-50">{habit.name}</h2>
+            {habit.description && (
+              <p className="text-sm text-gray-400 dark:text-zinc-500 mt-0.5">{habit.description}</p>
+            )}
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <span className="text-xs text-gray-400 dark:text-zinc-500">
+                {habit.frequency === 'daily' ? 'Quotidien' : 'Hebdomadaire'}
+              </span>
+              {targetCount > 1 && (
+                <span className="text-xs text-gray-400 dark:text-zinc-500">· {targetCount}×/jour</span>
+              )}
+              {streak > 0 && (
+                <span className="flex items-center gap-0.5 text-xs text-orange-500 font-medium">
+                  <Flame size={11} />{streak}j
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button onClick={onEdit}
+              className="p-2 rounded-lg text-gray-400 hover:text-[#6366f1] hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+              <Edit2 size={14} />
+            </button>
+            <button onClick={onClose}
+              className="p-2 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+              <X size={14} />
+            </button>
+          </div>
         </div>
+
+        <div className="px-5 pb-3">
+          <YearGrid logs={habit.logs} targetCount={targetCount} today={today} />
+        </div>
+
+        <HabitCalendar habit={habit} today={today} onSetCount={onSetCount} />
       </div>
     </div>
   )
 }
 
 function HabitForm({
-  initial, onSave, onClose, onDeleteRequest,
+  initial, onSave, onClose, onDelete,
 }: {
-  initial?: Partial<HabitWithLogs>
+  initial?: HabitWithLogs
   onSave: (data: HabitFormData) => Promise<void>
   onClose: () => void
-  onDeleteRequest?: () => void
+  onDelete?: () => void
 }) {
   const [form, setForm] = useState<HabitFormData>({
-    name: initial?.name ?? '',
-    frequency: (initial?.frequency as 'daily' | 'weekly') ?? 'daily',
-    reminder_time: initial?.reminder_time ?? '',
-    icon: initial?.icon ?? '',
-    description: initial?.description ?? '',
+    name:         initial?.name ?? '',
+    frequency:    (initial?.frequency === 'weekly' ? 'weekly' : 'daily'),
+    icon:         initial?.icon ?? '',
+    description:  initial?.description ?? '',
     target_count: initial?.target_count ?? 1,
   })
   const [saving, setSaving] = useState(false)
@@ -288,94 +325,79 @@ function HabitForm({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-50 p-4"
-      onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-[60] p-4"
+      onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto">
-        <h2 className="font-semibold text-base mb-4 text-gray-900 dark:text-zinc-50">
-          {initial?.id ? "Modifier l'habitude" : 'Nouvelle habitude'}
-        </h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
+            {initial ? "Modifier l'habitude" : 'Nouvelle habitude'}
+          </h2>
+          <button onClick={onClose} className="text-gray-300 hover:text-gray-500 dark:hover:text-zinc-400">
+            <X size={16} />
+          </button>
+        </div>
+
         <div className="flex flex-col gap-3">
-          <input
-            autoFocus
-            placeholder="Nom de l'habitude"
+          <input autoFocus placeholder="Nom de l'habitude"
             value={form.name}
-            onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))}
-            onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+            onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+            onKeyDown={e => e.key === 'Enter' && handleSave()}
             className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
-
-          <textarea
-            placeholder="Description"
+          <textarea placeholder="Description (optionnel)"
             value={form.description}
-            onChange={(e) => setForm(f => ({ ...f, description: e.target.value }))}
+            onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
             rows={2}
-            className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100 resize-none"
+            className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] resize-none bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
 
           <div>
-            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1.5">Icône</p>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                onClick={() => setForm(f => ({ ...f, icon: '' }))}
-                className={`w-8 h-8 rounded-lg border flex items-center justify-center text-xs transition-colors ${
-                  form.icon === ''
-                    ? 'border-[#6366f1] bg-[#6366f1]/10 text-[#6366f1]'
-                    : 'border-gray-200 dark:border-zinc-700 text-gray-400 hover:border-gray-300 dark:hover:border-zinc-600'
-                }`}
-              >—</button>
+            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-2">Icône</p>
+            <div className="flex flex-wrap gap-2 justify-center">
               {PRESET_ICONS.map(({ name, Icon }) => (
-                <button
-                  key={name}
-                  onClick={() => setForm(f => ({ ...f, icon: name }))}
-                  title={name}
-                  className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${
+                <button key={name} type="button"
+                  onClick={() => setForm(f => ({ ...f, icon: f.icon === name ? '' : name }))}
+                  className={`p-2 rounded-lg transition-colors ${
                     form.icon === name
-                      ? 'border-[#6366f1] bg-[#6366f1]/10 text-[#6366f1]'
-                      : 'border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:border-gray-300 dark:hover:border-zinc-600'
-                  }`}
-                >
-                  <Icon size={14} />
+                      ? 'bg-[#6366f1] text-white'
+                      : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700'
+                  }`}>
+                  <Icon size={16} />
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="flex gap-2">
-            {(['daily', 'weekly'] as const).map((freq) => (
-              <button key={freq}
-                onClick={() => setForm(f => ({ ...f, frequency: freq }))}
-                className={`flex-1 py-1.5 rounded-lg text-sm border transition-colors
-                  ${form.frequency === freq
-                    ? 'border-[#6366f1] bg-[#6366f1]/5 text-[#6366f1]'
-                    : 'border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:border-gray-300 dark:hover:border-zinc-600'}`}>
-                {freq === 'daily' ? 'Quotidien' : 'Hebdomadaire'}
-              </button>
-            ))}
-          </div>
-
-          <div>
-            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1.5">Objectif / jour</p>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min={1}
-                max={99}
-                value={form.target_count}
-                onChange={(e) => setForm(f => ({ ...f, target_count: Math.max(1, parseInt(e.target.value) || 1) }))}
-                className="w-20 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
-              />
-              <span className="text-xs text-gray-400 dark:text-zinc-500">
-                {form.target_count === 1 ? 'fois (checkbox simple)' : 'fois (compteur +/−)'}
-              </span>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">Fréquence</p>
+              <div className="flex rounded-lg border border-gray-200 dark:border-zinc-700 overflow-hidden">
+                {(['daily', 'weekly'] as const).map(f => (
+                  <button key={f} type="button"
+                    onClick={() => setForm(fd => ({ ...fd, frequency: f }))}
+                    className={`flex-1 py-1.5 text-xs transition-colors ${
+                      form.frequency === f
+                        ? 'bg-[#6366f1] text-white'
+                        : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800'
+                    }`}>
+                    {f === 'daily' ? 'Quotidien' : 'Hebdo'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">Objectif / jour</p>
+              <div className="flex items-center gap-2 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-1.5">
+                <button type="button"
+                  onClick={() => setForm(f => ({ ...f, target_count: Math.max(1, f.target_count - 1) }))}
+                  className="text-gray-400 hover:text-gray-700 dark:hover:text-zinc-200 text-lg leading-none">−</button>
+                <span className="flex-1 text-center text-sm font-medium text-gray-800 dark:text-zinc-100">{form.target_count}</span>
+                <button type="button"
+                  onClick={() => setForm(f => ({ ...f, target_count: f.target_count + 1 }))}
+                  className="text-gray-400 hover:text-gray-700 dark:hover:text-zinc-200 text-lg leading-none">+</button>
+              </div>
             </div>
           </div>
-
-          <label className="text-xs text-gray-500 dark:text-zinc-400">
-            Rappel
-            <input type="time" value={form.reminder_time}
-              onChange={(e) => setForm(f => ({ ...f, reminder_time: e.target.value }))}
-              className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100" />
-          </label>
         </div>
 
         <div className="flex gap-2 mt-5">
@@ -389,12 +411,11 @@ function HabitForm({
           </button>
         </div>
 
-        {initial?.id && onDeleteRequest && (
-          <button
-            onClick={onDeleteRequest}
+        {initial && onDelete && (
+          <button onClick={onDelete}
             className="w-full mt-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
             <Trash2 size={13} className="inline mr-1" />
-            Supprimer cette habitude
+            Supprimer l'habitude
           </button>
         )}
       </div>
@@ -403,169 +424,140 @@ function HabitForm({
 }
 
 function SortableHabitCard({
-  habit, today, expandedId,
-  onToggle, onSetCount, onEdit, onCalendar,
+  habit, today, onSetCount, onCardClick,
 }: {
   habit: HabitWithLogs
   today: string
-  expandedId: string | null
-  onToggle: () => void
-  onSetCount: (date: string, count: number) => void
-  onEdit: () => void
-  onCalendar: () => void
+  onSetCount: (habitId: string, date: string, count: number) => void
+  onCardClick: () => void
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: habit.id })
-  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0 : 1 }
-
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: habit.id,
+    data: { habit },
+  })
   const targetCount = habit.target_count ?? 1
   const todayCount = getLogCount(habit.logs, today)
   const done = todayCount >= targetCount
-  const calendarExpanded = expandedId === habit.id
-  const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const completed = datesCompleted(habit.logs, targetCount)
   const streak = calculateCurrentStreak(completed, today)
-  const rate30 = completionRate(completed, 30, today)
+  const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
+  const desktop = isDesktop()
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0 : 1,
+  }
+
+  function handleToggle(e: React.MouseEvent) {
+    e.stopPropagation()
+    const newCount = done ? 0 : (targetCount === 1 ? 1 : todayCount + 1)
+    onSetCount(habit.id, today, newCount)
+  }
+
+  function handleCountChange(e: React.MouseEvent, delta: number) {
+    e.stopPropagation()
+    onSetCount(habit.id, today, Math.max(0, todayCount + delta))
+  }
 
   return (
-    <li ref={setNodeRef} style={style} {...attributes}
-      className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-xl overflow-hidden select-none">
-      <div className="flex items-center gap-2.5 p-3">
-        <div {...listeners}
-          className="touch-none cursor-grab active:cursor-grabbing text-gray-300 dark:text-zinc-600 hover:text-gray-400 dark:hover:text-zinc-500 shrink-0">
-          <GripVertical size={14} />
-        </div>
+    <li
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...(desktop ? listeners : {})}
+      onClick={onCardClick}
+      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+    >
+      <div className="flex items-center gap-3">
+        {!desktop && (
+          <div {...listeners} className="touch-none text-gray-300 dark:text-zinc-600 shrink-0">
+            <GripVertical size={14} />
+          </div>
+        )}
 
         <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
           {HabitIcon
-            ? <HabitIcon size={20} className="text-[#6366f1]" />
-            : <span className="text-base font-bold text-gray-400 dark:text-zinc-500">{habit.name.slice(0, 1).toUpperCase()}</span>
+            ? <HabitIcon size={20} className={done ? 'text-[#6366f1]' : 'text-gray-400 dark:text-zinc-500'} />
+            : <span className="text-sm font-bold text-gray-400">{habit.name.slice(0, 1).toUpperCase()}</span>
           }
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className={`text-sm font-semibold truncate ${done ? 'text-gray-400 dark:text-zinc-500' : 'text-gray-900 dark:text-zinc-100'}`}>
-            {habit.name}
-          </p>
-          {habit.description && (
-            <p className="text-xs text-gray-400 dark:text-zinc-500 truncate">{habit.description}</p>
+          <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 truncate">{habit.name}</p>
+          {streak > 0 && (
+            <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
+              <Flame size={10} />{streak} jour{streak > 1 ? 's' : ''}
+            </p>
           )}
-          <div className="flex items-center gap-2 mt-0.5">
-            {streak > 0 && (
-              <span className="flex items-center gap-0.5 text-[10px] text-orange-500">
-                <Flame size={10} />{streak}j
-              </span>
-            )}
-            <span className="text-[10px] text-gray-400 dark:text-zinc-500">30j: {rate30}%</span>
-          </div>
         </div>
 
-        {targetCount > 1 ? (
-          <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+          {targetCount > 1 ? (
+            <div className="flex items-center gap-1">
+              <button
+                onPointerDown={e => e.stopPropagation()}
+                onClick={e => handleCountChange(e, -1)}
+                disabled={todayCount === 0}
+                className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
+                −
+              </button>
+              <div className={`w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
+                done ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300'
+              }`}>
+                {todayCount}/{targetCount}
+              </div>
+              <button
+                onPointerDown={e => e.stopPropagation()}
+                onClick={e => handleCountChange(e, 1)}
+                disabled={done}
+                className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
+                +
+              </button>
+            </div>
+          ) : (
             <button
               onPointerDown={e => e.stopPropagation()}
-              onClick={() => onSetCount(today, Math.max(0, todayCount - 1))}
-              className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 flex items-center justify-center hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
-              −
+              onClick={handleToggle}
+              className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-colors ${
+                done
+                  ? 'bg-[#6366f1] border-[#6366f1]'
+                  : 'border-gray-200 dark:border-zinc-700 hover:border-[#6366f1]'
+              }`}>
+              {done && (
+                <svg viewBox="0 0 10 8" className="w-3 h-3">
+                  <path d="M1 4l3 3 5-6" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
             </button>
-            <span className={`text-xs font-semibold min-w-[40px] text-center ${done ? 'text-[#6366f1]' : 'text-gray-500 dark:text-zinc-400'}`}>
-              {todayCount}/{targetCount}
-            </span>
-            <button
-              onPointerDown={e => e.stopPropagation()}
-              onClick={() => onSetCount(today, todayCount + 1)}
-              className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 flex items-center justify-center hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
-              +
-            </button>
-          </div>
-        ) : (
-          <button
-            onPointerDown={e => e.stopPropagation()}
-            onClick={onToggle}
-            aria-label={done ? 'Marquer non fait' : 'Marquer fait'}
-            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors border-2 ${
-              done
-                ? 'bg-[#6366f1] border-[#6366f1]'
-                : 'bg-transparent border-gray-200 dark:border-zinc-700 hover:border-[#6366f1]'
-            }`}>
-            {done && (
-              <svg viewBox="0 0 10 8" className="w-4 h-4">
-                <path d="M1 4l3 3 5-6" stroke="white" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            )}
-          </button>
-        )}
-
-        <button
-          onPointerDown={e => e.stopPropagation()}
-          onClick={onEdit}
-          aria-label="Modifier l'habitude"
-          className="p-1.5 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors shrink-0">
-          <Edit2 size={13} />
-        </button>
-        <button
-          onPointerDown={e => e.stopPropagation()}
-          onClick={onCalendar}
-          className="p-1.5 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors shrink-0">
-          {calendarExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        </button>
+          )}
+        </div>
       </div>
 
-      <div className="px-3 pb-3">
-        <YearGrid logs={completed} today={today} />
+      <div className="mt-2">
+        <YearGrid logs={habit.logs} targetCount={targetCount} today={today} />
       </div>
-
-      {calendarExpanded && (
-        <HabitCalendar
-          habit={habit}
-          today={today}
-          onSetCount={onSetCount}
-        />
-      )}
     </li>
   )
 }
 
 export default function HabitsPage() {
-  const [today, setToday] = useState(() => todayUTC())
   const [habits, setHabits] = useState<HabitWithLogs[]>([])
+  const habitsRef = useRef<HabitWithLogs[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [editingHabit, setEditingHabit] = useState<HabitWithLogs | null>(null)
-  const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<HabitWithLogs | null>(null)
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
+  const [detailHabit, setDetailHabit] = useState<HabitWithLogs | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const notifTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+  const today = todayUTC()
+
+  useEffect(() => { habitsRef.current = habits }, [habits])
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(PointerSensor, { activationConstraint: { delay: 500, tolerance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
   )
-
-  useEffect(() => {
-    function refresh() { setToday(todayUTC()) }
-    const id = setInterval(refresh, 60_000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      clearInterval(id)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!contextMenu) return
-    function close() { setContextMenu(null) }
-    function handleKey(e: KeyboardEvent) { if (e.key === 'Escape') setContextMenu(null) }
-    document.addEventListener('click', close)
-    document.addEventListener('keydown', handleKey)
-    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', handleKey) }
-  }, [contextMenu])
-
-  function handleContextMenu(e: React.MouseEvent) {
-    e.preventDefault()
-    if (!window.matchMedia('(pointer: fine)').matches) return
-    setContextMenu({ x: e.clientX, y: e.clientY })
-  }
 
   const loadHabits = useCallback(async () => {
     try {
@@ -579,92 +571,62 @@ export default function HabitsPage() {
     }
   }, [])
 
-  useEffect(() => { loadHabits() }, [today, loadHabits])
+  useEffect(() => { loadHabits() }, [loadHabits])
 
-  useEffect(() => {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return
-    const timers = notifTimers.current
-    timers.forEach(clearTimeout)
-    timers.clear()
-    const now = new Date()
-    habits.forEach((h) => {
-      if (!h.reminder_time) return
-      const [hh, mm] = h.reminder_time.split(':').map(Number)
-      const next = new Date()
-      next.setHours(hh, mm, 0, 0)
-      if (next <= now) next.setDate(next.getDate() + 1)
-      const t = setTimeout(() => {
-        new Notification(`Habitude : ${h.name}`, { body: "C'est l'heure !" })
-      }, next.getTime() - now.getTime())
-      timers.set(h.id, t)
-    })
-    return () => timers.forEach(clearTimeout)
-  }, [habits])
+  async function setHabitCount(habitId: string, date: string, count: number) {
+    const updateLogs = (logs: HabitLog[]) =>
+      logs.some(l => l.date === date)
+        ? logs.map(l => l.date === date ? { ...l, count } : l)
+        : [...logs, { date, count }]
 
-  async function requestNotifPermission() {
-    if ('Notification' in window) await Notification.requestPermission()
-  }
+    setHabits(prev => prev.map(h =>
+      h.id === habitId ? { ...h, logs: updateLogs(h.logs) } : h
+    ))
+    setDetailHabit(prev => prev?.id === habitId ? { ...prev, logs: updateLogs(prev.logs) } : prev)
 
-  async function setHabitCount(habit: HabitWithLogs, date: string, count: number) {
-    const clamped = Math.max(0, count)
-    setHabits(prev => prev.map(h => h.id !== habit.id ? h : {
-      ...h,
-      logs: clamped === 0
-        ? h.logs.filter(l => l.date !== date)
-        : [...h.logs.filter(l => l.date !== date), { date, count: clamped }],
-    }))
     try {
-      if (clamped === 0) {
-        await api(`/api/habits/${habit.id}/logs/${date}`, { method: 'DELETE' })
+      if (count === 0) {
+        await api(`/api/habits/${habitId}/logs/${date}`, { method: 'DELETE' })
       } else {
-        await api(`/api/habits/${habit.id}/logs`, {
+        await api(`/api/habits/${habitId}/logs`, {
           method: 'POST',
-          body: JSON.stringify({ date, count: clamped }),
+          body: JSON.stringify({ date, count }),
         })
       }
-    } catch { loadHabits() }
-  }
-
-  async function toggleToday(habit: HabitWithLogs) {
-    const targetCount = habit.target_count ?? 1
-    const done = isCompleted(habit.logs, today, targetCount)
-    await setHabitCount(habit, today, done ? 0 : targetCount)
+    } catch {
+      loadHabits()
+    }
   }
 
   async function saveHabit(data: HabitFormData) {
     if (editingHabit) {
       const r = await api<{ habit: Habit }>(`/api/habits/${editingHabit.id}`, {
-        method: 'PUT', body: JSON.stringify({ ...data, tags: [] }),
+        method: 'PUT',
+        body: JSON.stringify({ ...data, tags: [] }),
       })
-      setHabits(prev => prev.map(h => h.id === editingHabit.id ? { ...h, ...r.habit } : h))
+      setHabits(prev => prev.map(h => h.id === editingHabit.id ? { ...r.habit, logs: h.logs } : h))
+      setDetailHabit(prev => prev?.id === editingHabit.id ? { ...r.habit, logs: prev.logs } : prev)
     } else {
+      const position = habits.length > 0 ? Math.max(...habits.map(h => h.position)) + 1000 : 1000
       const r = await api<{ habit: Habit }>('/api/habits', {
-        method: 'POST', body: JSON.stringify({ ...data, tags: [] }),
+        method: 'POST',
+        body: JSON.stringify({ ...data, tags: [], position }),
       })
       setHabits(prev => [...prev, { ...r.habit, logs: [] }])
     }
-    window.dispatchEvent(new CustomEvent('workflow-data-changed'))
     setFormOpen(false)
     setEditingHabit(null)
   }
 
-  function requestDelete(habit: HabitWithLogs) {
-    setDeleteTarget(habit)
-  }
-
-  async function confirmDelete() {
-    if (!deleteTarget) return
-    const target = deleteTarget
-    setDeleteTarget(null)
-    await api(`/api/habits/${target.id}`, { method: 'DELETE' })
-    setHabits(prev => prev.filter(h => h.id !== target.id))
-    window.dispatchEvent(new CustomEvent('workflow-data-changed'))
+  async function deleteHabit(habit: HabitWithLogs) {
+    setHabits(prev => prev.filter(h => h.id !== habit.id))
     setFormOpen(false)
     setEditingHabit(null)
+    setDetailHabit(null)
+    await api(`/api/habits/${habit.id}`, { method: 'DELETE' })
   }
 
   function handleDragStart(event: DragStartEvent) {
-    setExpandedId(null)
     setActiveId(event.active.id as string)
   }
 
@@ -672,134 +634,109 @@ export default function HabitsPage() {
     setActiveId(null)
     const { active, over } = event
     if (!over || active.id === over.id) return
-    const oldIndex = habits.findIndex(h => h.id === active.id)
-    const newIndex = habits.findIndex(h => h.id === over.id)
-    const reordered = [...habits]
-    const [moved] = reordered.splice(oldIndex, 1)
-    reordered.splice(newIndex, 0, moved)
-    setHabits(reordered)
+
+    const freshHabits = habitsRef.current
+    const fromIdx = freshHabits.findIndex(h => h.id === active.id)
+    const toIdx = freshHabits.findIndex(h => h.id === over.id)
+    if (fromIdx === -1 || toIdx === -1) return
+
+    const reordered = [...freshHabits]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+
+    const updates = reordered.map((h, i) => ({ id: h.id, position: (i + 1) * 1000 }))
+    const updated = reordered.map((h, i) => ({ ...h, position: (i + 1) * 1000 }))
+    setHabits(updated)
+
     try {
       await api('/api/habits/reorder', {
         method: 'PATCH',
-        body: JSON.stringify({ ids: reordered.map(h => h.id) }),
+        body: JSON.stringify({ updates }),
       })
-    } catch { loadHabits() }
+    } catch {
+      loadHabits()
+    }
   }
+
+  const activeHabit = activeId ? habits.find(h => h.id === activeId) : null
 
   if (loading) return (
     <div className="flex items-center justify-center h-64 text-sm text-gray-400">Chargement…</div>
   )
 
   return (
-    <div className="min-h-full" onContextMenu={handleContextMenu}>
-      <div className="p-4 md:p-6 pb-24 md:pb-6 max-w-2xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-zinc-50">Habitudes</h1>
-          <div className="flex gap-2 items-center">
-            {'Notification' in window && Notification.permission === 'default' && (
-              <button onClick={requestNotifPermission} title="Activer les rappels"
-                className="p-2 rounded-lg text-gray-400 hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-[#6366f1]">
-                <Bell size={16} />
-              </button>
-            )}
-            <button
-              onClick={() => { setEditingHabit(null); setFormOpen(true) }}
-              className="flex items-center gap-1.5 bg-[#6366f1] text-white px-3 py-1.5 rounded-lg text-sm hover:bg-[#4f46e5]">
-              <Plus size={14} /> Ajouter
-            </button>
-          </div>
-        </div>
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0">
+        <h1 className="text-base font-semibold text-gray-900 dark:text-zinc-50">Habitudes</h1>
+        <button onClick={() => { setEditingHabit(null); setFormOpen(true) }}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#6366f1] text-white rounded-lg text-sm hover:bg-[#5254cc] transition-colors">
+          <Plus size={14} />
+          Nouvelle
+        </button>
+      </div>
 
-        <GlobalStats habits={habits} today={today} />
+      {error && (
+        <div className="bg-red-50 text-red-600 text-sm p-3 mx-4 mt-3 rounded-lg">{error}</div>
+      )}
 
-        {error && (
-          <div className="bg-red-50 text-red-600 text-sm p-3 rounded-lg mb-4">{error}</div>
-        )}
+      <div className="flex-1 overflow-y-auto p-4 pb-24 md:pb-4">
+        <DndContext
+          sensors={sensors}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext items={habits.map(h => h.id)} strategy={verticalListSortingStrategy}>
+            <ul className="flex flex-col gap-3 max-w-xl mx-auto">
+              {habits.map(habit => (
+                <SortableHabitCard
+                  key={habit.id}
+                  habit={habit}
+                  today={today}
+                  onSetCount={setHabitCount}
+                  onCardClick={() => setDetailHabit(habit)}
+                />
+              ))}
+            </ul>
+          </SortableContext>
 
-        {habits.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">
-            <p className="text-sm">Aucune habitude pour l'instant.</p>
-            <p className="text-xs mt-1">Commence par en créer une !</p>
-          </div>
-        ) : (
-          <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-            {(() => {
-              const activeHabit = activeId ? habits.find(h => h.id === activeId) : null
-              return (
-                <>
-                  <SortableContext items={habits.map(h => h.id)} strategy={verticalListSortingStrategy}>
-                    <ul className="flex flex-col gap-3">
-                      {habits.map((habit) => (
-                        <SortableHabitCard
-                          key={habit.id}
-                          habit={habit}
-                          today={today}
-                          expandedId={expandedId}
-                          onToggle={() => toggleToday(habit)}
-                          onSetCount={(date, count) => setHabitCount(habit, date, count)}
-                          onEdit={() => { setEditingHabit(habit); setFormOpen(true) }}
-                          onCalendar={() => setExpandedId(prev => prev === habit.id ? null : habit.id)}
-                        />
-                      ))}
-                    </ul>
-                  </SortableContext>
-                  <DragOverlay>
-                    {activeHabit && (
-                      <li className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl shadow-lg opacity-90 list-none">
-                        <div className="flex items-center gap-3 p-3">
-                          <GripVertical size={14} className="text-gray-300 dark:text-zinc-600" />
-                          <span className="text-sm font-semibold text-gray-800 dark:text-zinc-100">{activeHabit.name}</span>
-                        </div>
-                      </li>
-                    )}
-                  </DragOverlay>
-                </>
-              )
-            })()}
-          </DndContext>
-        )}
-
-        {formOpen && (
-          <HabitForm
-            initial={editingHabit ?? undefined}
-            onSave={saveHabit}
-            onClose={() => { setFormOpen(false); setEditingHabit(null) }}
-            onDeleteRequest={editingHabit ? () => requestDelete(editingHabit) : undefined}
-          />
-        )}
-
-        {contextMenu && (
-          <div style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x }}
-            className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px]">
-            <button
-              className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
-              onClick={() => { setEditingHabit(null); setFormOpen(true); setContextMenu(null) }}>
-              Nouvelle habitude
-            </button>
-          </div>
-        )}
-
-        {deleteTarget && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-gray-900 dark:text-zinc-50">
-              <h3 className="font-semibold mb-2">Supprimer cette habitude ?</h3>
-              <p className="text-sm text-gray-500 dark:text-zinc-400 mb-5">Cette action est irréversible.</p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setDeleteTarget(null)}
-                  className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
-                  Annuler
-                </button>
-                <button
-                  onClick={confirmDelete}
-                  className="flex-1 py-2 rounded-lg bg-red-500 text-white text-sm hover:bg-red-600">
-                  Supprimer
-                </button>
+          <DragOverlay>
+            {activeHabit && (
+              <div className="bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 shadow-xl opacity-90">
+                <p className="text-sm font-medium text-gray-800 dark:text-zinc-100">{activeHabit.name}</p>
               </div>
-            </div>
+            )}
+          </DragOverlay>
+        </DndContext>
+
+        {habits.length === 0 && (
+          <div className="text-center py-16 text-gray-400 dark:text-zinc-500">
+            <p className="text-sm">Aucune habitude</p>
+            <p className="text-xs mt-1 opacity-60">Cliquez sur « Nouvelle » pour commencer</p>
           </div>
         )}
       </div>
+
+      {detailHabit && (
+        <HabitDetailModal
+          habit={habits.find(h => h.id === detailHabit.id) ?? detailHabit}
+          today={today}
+          onClose={() => setDetailHabit(null)}
+          onEdit={() => {
+            setEditingHabit(habits.find(h => h.id === detailHabit.id) ?? detailHabit)
+            setFormOpen(true)
+          }}
+          onSetCount={(date, count) => setHabitCount(detailHabit.id, date, count)}
+        />
+      )}
+
+      {formOpen && (
+        <HabitForm
+          initial={editingHabit ?? undefined}
+          onSave={saveHabit}
+          onClose={() => { setFormOpen(false); setEditingHabit(null) }}
+          onDelete={editingHabit ? () => deleteHabit(editingHabit) : undefined}
+        />
+      )}
     </div>
   )
 }

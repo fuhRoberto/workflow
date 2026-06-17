@@ -8,7 +8,10 @@ import {
   SortableContext, useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Check, GripVertical, Clock } from 'lucide-react'
+import {
+  Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Check, GripVertical, Clock,
+  ChevronLeft, ChevronRight,
+} from 'lucide-react'
 import type { Task, TaskColumn, TaskPriority } from '../types'
 import { groupByColumn, nextPosition, positionBetween } from '../kanban/kanbanUtils'
 import TagInput, { tagColor } from '../components/TagInput'
@@ -31,6 +34,10 @@ const PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: 'Basse', medium: 'Moyenne', high: 'Haute',
 }
 
+const MONTH_NAMES = [
+  'Janvier','Février','Mars','Avril','Mai','Juin',
+  'Juillet','Août','Septembre','Octobre','Novembre','Décembre',
+]
 
 async function api<T>(url: string, opts?: RequestInit): Promise<T> {
   const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts })
@@ -46,6 +53,10 @@ type FormData = {
   due_date: string
   tags: string[]
   subtaskDrafts?: string[]
+}
+
+function isDesktop(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
 }
 
 function SelectField<T extends string>({
@@ -101,6 +112,123 @@ function SelectField<T extends string>({
   )
 }
 
+function DatePickerField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [view, setView] = useState(() => {
+    const d = value ? new Date(value + 'T00:00:00') : new Date()
+    return { year: d.getFullYear(), month: d.getMonth() }
+  })
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function handler(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
+
+  const { year, month } = view
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const firstDOW = (new Date(year, month, 1).getDay() + 6) % 7
+  const today = new Date().toISOString().slice(0, 10)
+
+  const cells: (number | null)[] = []
+  for (let i = 0; i < firstDOW; i++) cells.push(null)
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d)
+
+  function toDS(d: number) {
+    return `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  }
+
+  function navigate(delta: -1 | 1) {
+    setView(v => {
+      const d = new Date(v.year, v.month + delta, 1)
+      return { year: d.getFullYear(), month: d.getMonth() }
+    })
+  }
+
+  const displayValue = value
+    ? new Date(value + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : ''
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center justify-between border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 outline-none hover:border-gray-300 dark:hover:border-zinc-600 transition-colors"
+      >
+        <span className={value ? 'text-gray-900 dark:text-zinc-100' : 'text-gray-400 dark:text-zinc-500'}>
+          {displayValue || 'Choisir une date'}
+        </span>
+        {value ? (
+          <button type="button" onClick={e => { e.stopPropagation(); onChange('') }}
+            className="text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 p-0.5">
+            <X size={11} />
+          </button>
+        ) : (
+          <ChevronDown size={11} className="text-gray-400" />
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute top-full left-0 mt-1 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl shadow-xl z-30 p-3 w-64">
+          <div className="flex items-center justify-between mb-2">
+            <button type="button" onClick={() => navigate(-1)}
+              className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 dark:text-zinc-400 transition-colors">
+              <ChevronLeft size={13} />
+            </button>
+            <span className="text-xs font-medium text-gray-700 dark:text-zinc-200">
+              {MONTH_NAMES[month]} {year}
+            </span>
+            <button type="button" onClick={() => navigate(1)}
+              className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 dark:text-zinc-400 transition-colors">
+              <ChevronRight size={13} />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 mb-1">
+            {['L','M','M','J','V','S','D'].map((d, i) => (
+              <div key={i} className="text-center text-[9px] text-gray-400 dark:text-zinc-500 py-0.5">{d}</div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-0.5">
+            {cells.map((d, i) => {
+              if (d === null) return <div key={i} />
+              const ds = toDS(d)
+              const isSelected = ds === value
+              const isToday = ds === today
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => { onChange(ds); setOpen(false) }}
+                  className={[
+                    'aspect-square rounded-lg flex items-center justify-center text-xs transition-colors',
+                    isSelected
+                      ? 'bg-[#6366f1] text-white font-medium'
+                      : isToday
+                      ? 'ring-1 ring-[#6366f1] text-[#6366f1] font-medium hover:bg-[#6366f1]/10'
+                      : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800',
+                  ].join(' ')}
+                >
+                  {d}
+                </button>
+              )
+            })}
+          </div>
+          {value && (
+            <button type="button" onClick={() => { onChange(''); setOpen(false) }}
+              className="w-full mt-2 text-[10px] text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors py-1">
+              Effacer la date
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 function TaskForm({
   initial, onSave, onClose, onDeleteRequest,
@@ -121,6 +249,7 @@ function TaskForm({
   const [subtaskDrafts, setSubtaskDrafts] = useState<string[]>([])
   const [subtaskInput, setSubtaskInput] = useState('')
   const [saving, setSaving] = useState(false)
+  const desktop = isDesktop()
 
   function addSubtaskDraft(val: string) {
     const v = val.trim()
@@ -184,7 +313,7 @@ function TaskForm({
                 value={subtaskInput}
                 onChange={(e) => setSubtaskInput(e.target.value)}
                 placeholder="Ajouter une sous-tâche…"
-                className="flex-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
+                className="flex-1 min-w-0 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') { e.preventDefault(); addSubtaskDraft(subtaskInput) }
                   else if (e.key === 'Backspace' && !subtaskInput && subtaskDrafts.length > 0) {
@@ -195,7 +324,7 @@ function TaskForm({
               <button
                 type="button"
                 onClick={() => addSubtaskDraft(subtaskInput)}
-                className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 text-sm hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors">
+                className="shrink-0 px-3 py-2 rounded-lg bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 text-sm hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors">
                 +
               </button>
             </div>
@@ -220,13 +349,17 @@ function TaskForm({
             />
           </div>
 
-          <label className="text-xs text-gray-500 dark:text-zinc-400">
-            Date limite
-            <input type="date" value={form.due_date}
-              onChange={(e) => setForm(f => ({ ...f, due_date: e.target.value }))}
-              className="block mt-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
-            />
-          </label>
+          <div>
+            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">Date limite</p>
+            {desktop ? (
+              <DatePickerField value={form.due_date} onChange={(v) => setForm(f => ({ ...f, due_date: v }))} />
+            ) : (
+              <input type="date" value={form.due_date}
+                onChange={(e) => setForm(f => ({ ...f, due_date: e.target.value }))}
+                className="block border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
+              />
+            )}
+          </div>
         </div>
 
         <div className="flex gap-2 mt-5">
@@ -273,17 +406,20 @@ function TaskCard({
   const doneSubtasks = subtasks.filter(s => s.column_id === 'done').length
 
   return (
-    <div data-task-id={task.id} className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
-      ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}`}>
+    <div data-task-id={task.id}
+      className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
+        ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}`}>
       <div className="flex items-start gap-2">
-        <div {...dragHandleProps}
-          className="touch-none cursor-grab active:cursor-grabbing text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400 shrink-0 mt-0.5">
-          <GripVertical size={12} />
-        </div>
+        {dragHandleProps && (
+          <div {...dragHandleProps}
+            className="touch-none text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400 shrink-0 mt-0.5">
+            <GripVertical size={12} />
+          </div>
+        )}
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 leading-tight">{task.title}</p>
           {task.description && (
-            <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5 break-words line-clamp-2">{task.description}</p>
+            <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5 break-words">{task.description}</p>
           )}
           <div className="flex items-center gap-1.5 mt-2 flex-wrap">
             <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${PRIORITY_COLORS[task.priority]}`}>
@@ -294,6 +430,9 @@ function TaskCard({
                 ${overdue ? 'bg-red-100 text-red-500' : 'bg-gray-100 dark:bg-zinc-700 text-gray-500 dark:text-zinc-400'}`}>
                 {task.due_date}
               </span>
+            )}
+            {task.tags.length > 0 && (
+              <span className="w-px h-3 bg-gray-200 dark:bg-zinc-700 mx-0.5 self-center" />
             )}
             {task.tags.map(tag => (
               <span key={tag} className={`text-[10px] px-1.5 py-0.5 rounded-full ${tagColor(tag)}`}>
@@ -320,69 +459,70 @@ function TaskCard({
         </div>
       </div>
 
-      {/* Subtasks */}
-      <div className="mt-2 pt-2 border-t border-gray-50 dark:border-zinc-800">
-        <button
-          onPointerDown={e => e.stopPropagation()}
-          onClick={() => setSubtaskExpanded(v => !v)}
-          className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300 w-full transition-colors"
-        >
-          {subtaskExpanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
-          Sous-tâches {subtasks.length > 0 && `(${doneSubtasks}/${subtasks.length})`}
-        </button>
+      {subtasks.length > 0 && (
+        <div className="mt-2 pt-2 border-t border-gray-50 dark:border-zinc-800">
+          <button
+            onPointerDown={e => e.stopPropagation()}
+            onClick={() => setSubtaskExpanded(v => !v)}
+            className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300 w-full transition-colors"
+          >
+            {subtaskExpanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
+            Sous-tâches ({doneSubtasks}/{subtasks.length})
+          </button>
 
-        {subtaskExpanded && (
-          <div className="mt-1.5 flex flex-col gap-1">
-            {subtasks.map(sub => (
-              <div key={sub.id} className="flex items-center gap-2">
-                <button
+          {subtaskExpanded && (
+            <div className="mt-1.5 flex flex-col gap-1">
+              {subtasks.map(sub => (
+                <div key={sub.id} className="flex items-center gap-2">
+                  <button
+                    onPointerDown={e => e.stopPropagation()}
+                    onClick={() => onSubtaskToggle?.(sub)}
+                    className={`w-3.5 h-3.5 rounded border-2 flex items-center justify-center shrink-0 transition-colors
+                      ${sub.column_id === 'done' ? 'bg-[#6366f1] border-[#6366f1]' : 'border-gray-300 dark:border-zinc-600 hover:border-[#6366f1]'}`}
+                  >
+                    {sub.column_id === 'done' && (
+                      <svg viewBox="0 0 10 8" className="w-2 h-2">
+                        <path d="M1 4l3 3 5-6" stroke="white" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </button>
+                  <span className={`text-xs flex-1 min-w-0 ${sub.column_id === 'done' ? 'line-through text-gray-400 dark:text-zinc-600' : 'text-gray-700 dark:text-zinc-300'}`}>
+                    {sub.title}
+                  </span>
+                </div>
+              ))}
+              <div className="flex gap-1 mt-0.5">
+                <input
+                  value={newSubtask}
+                  onChange={(e) => setNewSubtask(e.target.value)}
                   onPointerDown={e => e.stopPropagation()}
-                  onClick={() => onSubtaskToggle?.(sub)}
-                  className={`w-3.5 h-3.5 rounded border-2 flex items-center justify-center shrink-0 transition-colors
-                    ${sub.column_id === 'done' ? 'bg-[#6366f1] border-[#6366f1]' : 'border-gray-300 dark:border-zinc-600 hover:border-[#6366f1]'}`}
-                >
-                  {sub.column_id === 'done' && (
-                    <svg viewBox="0 0 10 8" className="w-2 h-2">
-                      <path d="M1 4l3 3 5-6" stroke="white" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  )}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && newSubtask.trim() && onSubtaskAdd) {
+                      e.preventDefault()
+                      onSubtaskAdd(task.id, newSubtask.trim())
+                      setNewSubtask('')
+                    }
+                  }}
+                  placeholder="Ajouter…"
+                  className="flex-1 min-w-0 text-xs border border-gray-200 dark:border-zinc-700 rounded px-2 py-1 outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
+                />
+                <button
+                  type="button"
+                  onPointerDown={e => e.stopPropagation()}
+                  onClick={() => {
+                    if (newSubtask.trim() && onSubtaskAdd) {
+                      onSubtaskAdd(task.id, newSubtask.trim())
+                      setNewSubtask('')
+                    }
+                  }}
+                  className="shrink-0 text-xs px-2 py-1 rounded bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors">
+                  +
                 </button>
-                <span className={`text-xs flex-1 min-w-0 ${sub.column_id === 'done' ? 'line-through text-gray-400 dark:text-zinc-600' : 'text-gray-700 dark:text-zinc-300'}`}>
-                  {sub.title}
-                </span>
               </div>
-            ))}
-            <div className="flex gap-1 mt-0.5">
-              <input
-                value={newSubtask}
-                onChange={(e) => setNewSubtask(e.target.value)}
-                onPointerDown={e => e.stopPropagation()}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && newSubtask.trim() && onSubtaskAdd) {
-                    e.preventDefault()
-                    onSubtaskAdd(task.id, newSubtask.trim())
-                    setNewSubtask('')
-                  }
-                }}
-                placeholder="Ajouter une sous-tâche…"
-                className="flex-1 text-xs border border-gray-200 dark:border-zinc-700 rounded px-2 py-1 outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
-              />
-              <button
-                type="button"
-                onPointerDown={e => e.stopPropagation()}
-                onClick={() => {
-                  if (newSubtask.trim() && onSubtaskAdd) {
-                    onSubtaskAdd(task.id, newSubtask.trim())
-                    setNewSubtask('')
-                  }
-                }}
-                className="text-xs px-2 py-1 rounded bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors">
-                +
-              </button>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -400,12 +540,14 @@ function SortableTaskCard({
     id: task.id,
     data: { task },
   })
+  const desktop = isDesktop()
 
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0 : 1 }}
       {...attributes}
+      {...(desktop ? listeners : {})}
       className="w-44 shrink-0 md:w-auto md:shrink"
     >
       <TaskCard
@@ -414,7 +556,7 @@ function SortableTaskCard({
         onShowStats={onShowStats}
         onSubtaskToggle={onSubtaskToggle}
         onSubtaskAdd={onSubtaskAdd}
-        dragHandleProps={listeners}
+        dragHandleProps={desktop ? undefined : listeners}
       />
     </div>
   )
@@ -524,6 +666,7 @@ function TimeStatsModal({ task, onClose }: { task: Task; onClose: () => void }) 
 export default function KanbanPage() {
   const [searchParams] = useSearchParams()
   const [tasks, setTasks] = useState<Task[]>([])
+  const tasksRef = useRef<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
@@ -532,14 +675,16 @@ export default function KanbanPage() {
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'all'>('all')
   const [tagFilter, setTagFilter] = useState<string | null>(() => searchParams.get('tag') ?? null)
   const [activeId, setActiveId] = useState<string | null>(null)
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
-  )
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; targetTaskId?: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
   const [statsTask, setStatsTask] = useState<Task | null>(null)
+
+  useEffect(() => { tasksRef.current = tasks }, [tasks])
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { delay: 500, tolerance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+  )
 
   useEffect(() => {
     if (!contextMenu) return
@@ -675,7 +820,7 @@ export default function KanbanPage() {
   function handleDragOver(event: DragOverEvent) {
     const { active, over } = event
     if (!over || active.id === over.id) return
-    const draggedTask = tasks.find(t => t.id === active.id)
+    const draggedTask = tasksRef.current.find(t => t.id === active.id)
     if (!draggedTask) return
     const overData = over.data.current as { isColumn?: boolean; task?: Task } | undefined
     const targetCol: TaskColumn = overData?.isColumn
@@ -693,7 +838,8 @@ export default function KanbanPage() {
     const { active, over } = event
     if (!over || active.id === over.id) return
 
-    const draggedTask = tasks.find(t => t.id === active.id)
+    const freshTasks = tasksRef.current
+    const draggedTask = freshTasks.find(t => t.id === active.id)
     if (!draggedTask) return
 
     const overData = over.data.current as { isColumn?: boolean; task?: Task } | undefined
@@ -701,7 +847,7 @@ export default function KanbanPage() {
       ? (over.id as TaskColumn)
       : (overData?.task?.column_id ?? draggedTask.column_id)
 
-    const colTasks = tasks
+    const colTasks = freshTasks
       .filter(t => t.column_id === targetCol && t.id !== draggedTask.id)
       .sort((a, b) => a.position - b.position)
 
@@ -733,7 +879,6 @@ export default function KanbanPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleContextMenu}>
-      {/* Toolbar */}
       <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0 flex-wrap gap-y-2">
         <h1 className="text-base font-semibold mr-2 text-gray-900 dark:text-zinc-50">Kanban</h1>
         <div className="flex items-center gap-1 text-xs flex-wrap">
@@ -746,6 +891,9 @@ export default function KanbanPage() {
               {p === 'all' ? 'Tout' : PRIORITY_LABELS[p as TaskPriority]}
             </button>
           ))}
+          {allTags.length > 0 && (
+            <span className="w-px h-4 bg-gray-200 dark:bg-zinc-700 mx-1 self-center" />
+          )}
           {allTags.map(tag => (
             <button key={tag} onClick={() => setTagFilter(prev => prev === tag ? null : tag)}
               className={`px-2 py-0.5 rounded-full text-[11px] transition-colors border ${
@@ -757,17 +905,12 @@ export default function KanbanPage() {
             </button>
           ))}
         </div>
-        <button onClick={() => openAdd('todo')}
-          className="flex items-center gap-1.5 bg-[#6366f1] text-white px-3 py-1.5 rounded-lg text-xs hover:bg-[#4f46e5] ml-auto">
-          <Plus size={12} /> Tâche
-        </button>
       </div>
 
       {error && (
         <div className="bg-red-50 text-red-600 text-sm p-3 mx-4 mt-3 rounded-lg">{error}</div>
       )}
 
-      {/* Board */}
       <div className="flex-1 overflow-x-auto overflow-y-auto">
         <DndContext
           sensors={sensors}

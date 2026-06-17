@@ -1,117 +1,41 @@
-import { useState, useEffect } from 'react'
-import { NavLink, useNavigate, useLocation } from 'react-router-dom'
-import { CheckSquare, LayoutDashboard, Layers, ChevronDown } from 'lucide-react'
-import { tagColor } from '../TagInput'
+import { NavLink } from 'react-router-dom'
+import { CheckSquare, LayoutDashboard, Layers } from 'lucide-react'
 
-type SectionKey = 'habits' | 'kanban'
-
-interface TagSection {
-  key: SectionKey
-  to: string
-  icon: React.ElementType
-  label: string
-  tags: string[]
-  open: boolean
-}
-
-async function fetchTags(endpoint: string, field: string): Promise<string[]> {
-  try {
-    const r = await fetch(endpoint)
-    if (!r.ok) return []
-    const data = await r.json() as Record<string, unknown[]>
-    const items = (data[field] ?? []) as Array<Record<string, unknown>>
-    const all: string[] = []
-    for (const item of items) {
-      const t = item.tags
-      if (Array.isArray(t)) all.push(...(t as string[]))
-    }
-    return [...new Set(all)].sort()
-  } catch {
-    return []
-  }
-}
+const NAV = [
+  { to: '/habits', icon: CheckSquare, label: 'Habitudes' },
+  { to: '/kanban', icon: LayoutDashboard, label: 'Tâches' },
+]
 
 export default function Sidebar() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [version, setVersion] = useState(0)
-  const [sections, setSections] = useState<TagSection[]>([
-    { key: 'habits', to: '/habits', icon: CheckSquare, label: 'Habitudes', tags: [], open: true },
-    { key: 'kanban', to: '/kanban', icon: LayoutDashboard, label: 'Tâches', tags: [], open: true },
-  ])
-
-  useEffect(() => {
-    fetchTags('/api/tasks', 'tasks').then(taskTags => {
-      setSections(prev => prev.map(s => ({
-        ...s,
-        tags: s.key === 'kanban' ? taskTags : [],
-      })))
-    })
-  }, [location.pathname, version])
-
-  useEffect(() => {
-    const reload = () => setVersion(v => v + 1)
-    window.addEventListener('workflow-data-changed', reload)
-    return () => window.removeEventListener('workflow-data-changed', reload)
-  }, [])
-
-  function toggleSection(key: SectionKey) {
-    setSections(prev => prev.map(s => s.key === key ? { ...s, open: !s.open } : s))
-  }
-
-  function goTag(to: string, tag: string) {
-    navigate(`${to}?tag=${encodeURIComponent(tag)}`)
-  }
-
   return (
     <>
-      {/* Desktop sidebar */}
       <aside className="hidden md:flex flex-col w-56 h-full border-r border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
         <div className="flex items-center gap-2 px-4 py-5 border-b border-gray-100 dark:border-zinc-800">
           <Layers size={18} className="text-[#6366f1]" />
           <span className="font-semibold text-sm tracking-tight text-gray-900 dark:text-zinc-50">Workflow</span>
         </div>
         <nav className="flex flex-col gap-0.5 p-2 flex-1 overflow-y-auto">
-          {sections.map(({ key, to, icon: Icon, label, tags, open }) => (
-            <div key={key}>
-              <div className="flex items-center">
-                <NavLink
-                  to={to}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors duration-150 flex-1 ${
-                      isActive
-                        ? 'bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-zinc-50 font-medium'
-                        : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-gray-800 dark:hover:text-zinc-200'
-                    }`
-                  }
-                >
-                  <Icon size={16} />
-                  <span className="flex-1">{label}</span>
-                </NavLink>
-                {tags.length > 0 && (
-                  <button
-                    onClick={() => toggleSection(key)}
-                    className="p-1.5 text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400 transition-colors">
-                    <ChevronDown size={12} className={`transition-transform ${open ? '' : '-rotate-90'}`} />
-                  </button>
-                )}
-              </div>
-              {open && tags.map(tag => (
-                <button
-                  key={tag}
-                  onClick={() => goTag(to, tag)}
-                  className="w-full text-left pl-9 pr-3 py-1 text-xs hover:bg-gray-50 dark:hover:bg-zinc-800 rounded transition-colors">
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${tagColor(tag)}`}>#{tag}</span>
-                </button>
-              ))}
-            </div>
+          {NAV.map(({ to, icon: Icon, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors duration-150 ${
+                  isActive
+                    ? 'bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-zinc-50 font-medium'
+                    : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-gray-800 dark:hover:text-zinc-200'
+                }`
+              }
+            >
+              <Icon size={16} />
+              <span>{label}</span>
+            </NavLink>
           ))}
         </nav>
       </aside>
 
-      {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-10 flex bg-white dark:bg-zinc-900 border-t border-gray-100 dark:border-zinc-800">
-        {sections.map(({ to, icon: Icon, label }) => (
+        {NAV.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
             to={to}
