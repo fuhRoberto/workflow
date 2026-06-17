@@ -8,7 +8,7 @@ import {
   SortableContext, useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Check, GripVertical } from 'lucide-react'
+import { Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Check, GripVertical, Clock } from 'lucide-react'
 import type { Task, TaskColumn, TaskPriority } from '../types'
 import { groupByColumn, nextPosition, positionBetween } from '../kanban/kanbanUtils'
 import TagInput, { tagColor } from '../components/TagInput'
@@ -103,11 +103,12 @@ function SelectField<T extends string>({
 
 
 function TaskForm({
-  initial, onSave, onClose,
+  initial, onSave, onClose, onDeleteRequest,
 }: {
   initial?: Partial<Task>
   onSave: (data: FormData) => Promise<void>
   onClose: () => void
+  onDeleteRequest?: () => void
 }) {
   const [form, setForm] = useState<FormData>({
     title:       initial?.title ?? '',
@@ -118,7 +119,16 @@ function TaskForm({
     tags:        initial?.tags ?? [],
   })
   const [subtaskDrafts, setSubtaskDrafts] = useState<string[]>([])
+  const [subtaskInput, setSubtaskInput] = useState('')
   const [saving, setSaving] = useState(false)
+
+  function addSubtaskDraft(val: string) {
+    const v = val.trim()
+    if (v && !subtaskDrafts.includes(v)) {
+      setSubtaskDrafts(prev => [...prev, v])
+      setSubtaskInput('')
+    }
+  }
 
   async function handleSave() {
     if (!form.title.trim()) return
@@ -129,7 +139,7 @@ function TaskForm({
   return (
     <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-50 p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl">
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
             {initial?.id ? 'Modifier la tâche' : 'Nouvelle tâche'}
@@ -159,27 +169,35 @@ function TaskForm({
 
           <div>
             <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">Sous-tâches</p>
-            <div className="flex flex-wrap gap-1.5 min-h-[36px] border border-gray-200 dark:border-zinc-700 rounded-lg px-2 py-1.5 cursor-text bg-white dark:bg-zinc-800 hover:border-gray-300 dark:hover:border-zinc-600 transition-colors">
-              {subtaskDrafts.map((s, i) => (
-                <span key={i} className="flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300">
-                  {s}
-                  <button type="button" onClick={() => setSubtaskDrafts(prev => prev.filter((_, j) => j !== i))} className="opacity-60 hover:opacity-100 leading-none">×</button>
-                </span>
-              ))}
+            {subtaskDrafts.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-1.5">
+                {subtaskDrafts.map((s, i) => (
+                  <span key={i} className="flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300">
+                    {s}
+                    <button type="button" onClick={() => setSubtaskDrafts(prev => prev.filter((_, j) => j !== i))} className="opacity-60 hover:opacity-100 leading-none">×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-1.5">
               <input
-                placeholder={subtaskDrafts.length === 0 ? 'Ajouter une sous-tâche…' : ''}
-                className="flex-1 min-w-[80px] text-xs outline-none bg-transparent text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
+                value={subtaskInput}
+                onChange={(e) => setSubtaskInput(e.target.value)}
+                placeholder="Ajouter une sous-tâche…"
+                className="flex-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
                 onKeyDown={(e) => {
-                  const input = e.target as HTMLInputElement
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    const val = input.value.trim()
-                    if (val && !subtaskDrafts.includes(val)) { setSubtaskDrafts(prev => [...prev, val]); input.value = '' }
-                  } else if (e.key === 'Backspace' && !input.value && subtaskDrafts.length > 0) {
+                  if (e.key === 'Enter') { e.preventDefault(); addSubtaskDraft(subtaskInput) }
+                  else if (e.key === 'Backspace' && !subtaskInput && subtaskDrafts.length > 0) {
                     setSubtaskDrafts(prev => prev.slice(0, -1))
                   }
                 }}
               />
+              <button
+                type="button"
+                onClick={() => addSubtaskDraft(subtaskInput)}
+                className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 text-sm hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors">
+                +
+              </button>
             </div>
           </div>
 
@@ -221,17 +239,26 @@ function TaskForm({
             {saving ? '…' : 'Enregistrer'}
           </button>
         </div>
+
+        {initial?.id && onDeleteRequest && (
+          <button
+            onClick={onDeleteRequest}
+            className="w-full mt-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+            <Trash2 size={13} className="inline mr-1" />
+            Supprimer la tâche
+          </button>
+        )}
       </div>
     </div>
   )
 }
 
 function TaskCard({
-  task, onEdit, onDelete, onSubtaskToggle, onSubtaskAdd, isDragging = false, dragHandleProps,
+  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, isDragging = false, dragHandleProps,
 }: {
   task: Task
   onEdit: (t: Task) => void
-  onDelete: (t: Task) => void
+  onShowStats: (t: Task) => void
   onSubtaskToggle?: (subtask: Task) => void
   onSubtaskAdd?: (parentId: string, title: string) => void
   isDragging?: boolean
@@ -256,7 +283,7 @@ function TaskCard({
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 leading-tight">{task.title}</p>
           {task.description && (
-            <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5">{task.description}</p>
+            <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5 break-words line-clamp-2">{task.description}</p>
           )}
           <div className="flex items-center gap-1.5 mt-2 flex-wrap">
             <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${PRIORITY_COLORS[task.priority]}`}>
@@ -283,12 +310,12 @@ function TaskCard({
             className="p-1 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors">
             <Pencil size={11} />
           </button>
-<button
+          <button
             onPointerDown={e => e.stopPropagation()}
-            onClick={() => onDelete(task)}
-            aria-label="Supprimer"
-            className="p-1 text-gray-300 hover:text-red-400 rounded transition-colors">
-            <Trash2 size={11} />
+            onClick={() => onShowStats(task)}
+            aria-label="Statistiques"
+            className="p-1 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors">
+            <Clock size={11} />
           </button>
         </div>
       </div>
@@ -325,19 +352,34 @@ function TaskCard({
                 </span>
               </div>
             ))}
-            <input
-              value={newSubtask}
-              onChange={(e) => setNewSubtask(e.target.value)}
-              onPointerDown={e => e.stopPropagation()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && newSubtask.trim() && onSubtaskAdd) {
-                  onSubtaskAdd(task.id, newSubtask.trim())
-                  setNewSubtask('')
-                }
-              }}
-              placeholder="Ajouter une sous-tâche…"
-              className="text-xs border border-gray-200 dark:border-zinc-700 rounded px-2 py-1 outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600 mt-0.5"
-            />
+            <div className="flex gap-1 mt-0.5">
+              <input
+                value={newSubtask}
+                onChange={(e) => setNewSubtask(e.target.value)}
+                onPointerDown={e => e.stopPropagation()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && newSubtask.trim() && onSubtaskAdd) {
+                    e.preventDefault()
+                    onSubtaskAdd(task.id, newSubtask.trim())
+                    setNewSubtask('')
+                  }
+                }}
+                placeholder="Ajouter une sous-tâche…"
+                className="flex-1 text-xs border border-gray-200 dark:border-zinc-700 rounded px-2 py-1 outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
+              />
+              <button
+                type="button"
+                onPointerDown={e => e.stopPropagation()}
+                onClick={() => {
+                  if (newSubtask.trim() && onSubtaskAdd) {
+                    onSubtaskAdd(task.id, newSubtask.trim())
+                    setNewSubtask('')
+                  }
+                }}
+                className="text-xs px-2 py-1 rounded bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors">
+                +
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -346,11 +388,11 @@ function TaskCard({
 }
 
 function SortableTaskCard({
-  task, onEdit, onDelete, onSubtaskToggle, onSubtaskAdd,
+  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd,
 }: {
   task: Task
   onEdit: (t: Task) => void
-  onDelete: (t: Task) => void
+  onShowStats: (t: Task) => void
   onSubtaskToggle: (subtask: Task) => void
   onSubtaskAdd: (parentId: string, title: string) => void
 }) {
@@ -369,7 +411,7 @@ function SortableTaskCard({
       <TaskCard
         task={task}
         onEdit={onEdit}
-        onDelete={onDelete}
+        onShowStats={onShowStats}
         onSubtaskToggle={onSubtaskToggle}
         onSubtaskAdd={onSubtaskAdd}
         dragHandleProps={listeners}
@@ -379,13 +421,13 @@ function SortableTaskCard({
 }
 
 function Column({
-  col, tasks, onAdd, onEdit, onDelete, onSubtaskToggle, onSubtaskAdd,
+  col, tasks, onAdd, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd,
 }: {
   col: typeof COLUMNS[number]
   tasks: Task[]
   onAdd: (col: TaskColumn) => void
   onEdit: (t: Task) => void
-  onDelete: (t: Task) => void
+  onShowStats: (t: Task) => void
   onSubtaskToggle: (subtask: Task) => void
   onSubtaskAdd: (parentId: string, title: string) => void
 }) {
@@ -419,13 +461,62 @@ function Column({
               key={t.id}
               task={t}
               onEdit={onEdit}
-              onDelete={onDelete}
+              onShowStats={onShowStats}
               onSubtaskToggle={onSubtaskToggle}
               onSubtaskAdd={onSubtaskAdd}
             />
           ))}
         </div>
       </SortableContext>
+    </div>
+  )
+}
+
+function TimeStatsModal({ task, onClose }: { task: Task; onClose: () => void }) {
+  const [stats, setStats] = useState<Record<string, number> | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    api<{ stats: Record<string, number> }>(`/api/tasks/${task.id}/time-stats`)
+      .then(d => { setStats(d.stats); setLoading(false) })
+      .catch(() => setLoading(false))
+  }, [task.id])
+
+  function formatDuration(ms: number): string {
+    const mins = Math.floor(ms / 60000)
+    if (mins < 60) return `${mins}min`
+    const hours = Math.floor(mins / 60)
+    const rem = mins % 60
+    if (hours < 24) return rem > 0 ? `${hours}h ${rem}min` : `${hours}h`
+    const days = Math.floor(hours / 24)
+    const hrs = hours % 24
+    return hrs > 0 ? `${days}j ${hrs}h` : `${days}j`
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-50 p-4"
+      onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-semibold text-sm text-gray-900 dark:text-zinc-50">Temps par colonne</h2>
+          <button onClick={onClose} className="text-gray-300 hover:text-gray-500 dark:hover:text-zinc-400"><X size={16}/></button>
+        </div>
+        <p className="text-xs text-gray-400 dark:text-zinc-500 mb-4 truncate">{task.title}</p>
+        {loading ? (
+          <p className="text-sm text-gray-400 text-center py-4">Chargement…</p>
+        ) : !stats || Object.keys(stats).length === 0 ? (
+          <p className="text-sm text-gray-400 text-center py-4">Pas encore de données</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {COLUMNS.filter(c => stats[c.id] !== undefined).map(col => (
+              <div key={col.id} className="flex items-center justify-between">
+                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${col.color}`}>{col.label}</span>
+                <span className="text-sm font-medium text-gray-700 dark:text-zinc-300">{formatDuration(stats[col.id])}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -448,6 +539,7 @@ export default function KanbanPage() {
   )
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; targetTaskId?: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
+  const [statsTask, setStatsTask] = useState<Task | null>(null)
 
   useEffect(() => {
     if (!contextMenu) return
@@ -547,6 +639,8 @@ export default function KanbanPage() {
     const target = deleteTarget
     if (!target) return
     setDeleteTarget(null)
+    setFormOpen(false)
+    setEditingTask(null)
     await api(`/api/tasks/${target.id}`, { method: 'DELETE' })
     setTasks(prev => prev.filter(t => t.id !== target.id))
     window.dispatchEvent(new CustomEvent('workflow-data-changed'))
@@ -690,7 +784,7 @@ export default function KanbanPage() {
                 tasks={grouped[col.id]}
                 onAdd={openAdd}
                 onEdit={(t) => { setEditingTask(t); setFormOpen(true) }}
-                onDelete={requestDeleteTask}
+                onShowStats={(t) => setStatsTask(t)}
                 onSubtaskToggle={handleSubtaskToggle}
                 onSubtaskAdd={handleSubtaskAdd}
               />
@@ -699,7 +793,7 @@ export default function KanbanPage() {
 
           <DragOverlay>
             {activeTask && (
-              <TaskCard task={activeTask} onEdit={() => {}} onDelete={() => {}} isDragging />
+              <TaskCard task={activeTask} onEdit={() => {}} onShowStats={() => {}} isDragging />
             )}
           </DragOverlay>
         </DndContext>
@@ -710,6 +804,7 @@ export default function KanbanPage() {
           initial={editingTask ?? { column_id: defaultColumn }}
           onSave={saveTask}
           onClose={() => { setFormOpen(false); setEditingTask(null) }}
+          onDeleteRequest={editingTask ? () => requestDeleteTask(editingTask) : undefined}
         />
       )}
 
@@ -732,6 +827,10 @@ export default function KanbanPage() {
         </div>
       )}
 
+      {statsTask && (
+        <TimeStatsModal task={statsTask} onClose={() => setStatsTask(null)} />
+      )}
+
       {contextMenu && (
         <div
           style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x }}
@@ -745,9 +844,9 @@ export default function KanbanPage() {
             const task = tasks.find(t => t.id === contextMenu.targetTaskId)
             return task ? (
               <button
-                className="w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                onClick={() => { requestDeleteTask(task); setContextMenu(null) }}>
-                Supprimer la tâche
+                className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+                onClick={() => { setEditingTask(task); setFormOpen(true); setContextMenu(null) }}>
+                Modifier la tâche
               </button>
             ) : null
           })()}

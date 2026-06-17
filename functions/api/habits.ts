@@ -18,15 +18,15 @@ export const onRequestGet: (ctx: { env: Env }) => Promise<Response> = async ({ e
     ).all()
 
     const logs = await env.DB.prepare(
-      `SELECT habit_id, completed_date FROM habit_logs
+      `SELECT habit_id, completed_date, count FROM habit_logs
        WHERE completed_date >= date('now', '-400 days')
        ORDER BY completed_date`
     ).all()
 
-    const logsByHabit: Record<string, string[]> = {}
-    for (const row of logs.results as { habit_id: string; completed_date: string }[]) {
+    const logsByHabit: Record<string, { date: string; count: number }[]> = {}
+    for (const row of logs.results as { habit_id: string; completed_date: string; count: number }[]) {
       if (!logsByHabit[row.habit_id]) logsByHabit[row.habit_id] = []
-      logsByHabit[row.habit_id].push(row.completed_date)
+      logsByHabit[row.habit_id].push({ date: row.completed_date, count: row.count })
     }
 
     const result = (habits.results as { id: string; tags: string }[]).map((h) => ({
@@ -54,6 +54,7 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
       icon?: string
       description?: string
       tags?: string[]
+      target_count?: number
     }
 
     if (!body.name?.trim()) return json({ error: 'name required' }, 400)
@@ -61,8 +62,8 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
       return json({ error: 'invalid frequency' }, 400)
 
     const row = await env.DB.prepare(
-      `INSERT INTO habits (name, frequency, custom_days, reminder_time, icon, description, tags)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO habits (name, frequency, custom_days, reminder_time, icon, description, tags, target_count)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING *`
     )
       .bind(
@@ -72,7 +73,8 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
         body.reminder_time ?? null,
         body.icon ?? null,
         body.description ?? null,
-        JSON.stringify(body.tags ?? [])
+        JSON.stringify(body.tags ?? []),
+        body.target_count ?? 1
       )
       .first() as Record<string, unknown> | null
 

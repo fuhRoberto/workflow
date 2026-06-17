@@ -8,6 +8,7 @@ export interface Habit {
   description?: string
   position: number
   tags: string[]
+  target_count: number
   created_at: string
   archived_at?: string
 }

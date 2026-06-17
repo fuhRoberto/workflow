@@ -82,6 +82,12 @@ export const onRequestPost = async ({ env, request }: { env: Env; request: Reque
 
     if (!task) return json({ error: 'insert failed' }, 500)
 
+    if (!['done', 'archived'].includes(column_id)) {
+      await env.DB.prepare(
+        `INSERT INTO task_column_history (task_id, column_id) VALUES (?, ?)`
+      ).bind(task.id as string, column_id).run()
+    }
+
     return json({ task: { ...task, tags: body.tags ?? [], subtasks: [] } }, 201)
   } catch (e) {
     return json({ error: String(e) }, 500)

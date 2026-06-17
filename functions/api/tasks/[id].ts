@@ -56,6 +56,18 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
 
     if (!task) return json({ error: 'update failed' }, 500)
 
+    if (body.column_id && body.column_id !== existing.column_id) {
+      await env.DB.prepare(
+        `UPDATE task_column_history SET left_at = datetime('now') WHERE task_id = ? AND left_at IS NULL`
+      ).bind(params.id).run()
+
+      if (!['done', 'archived'].includes(body.column_id)) {
+        await env.DB.prepare(
+          `INSERT INTO task_column_history (task_id, column_id) VALUES (?, ?)`
+        ).bind(params.id, body.column_id).run()
+      }
+    }
+
     const parsedTags = JSON.parse(task.tags as string || '[]') as string[]
     return json({ task: { ...task, tags: parsedTags } })
   } catch (e) {

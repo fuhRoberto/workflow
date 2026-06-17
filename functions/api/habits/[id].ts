@@ -28,6 +28,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
       description?: string | null
       position?: number
       tags?: string[]
+      target_count?: number
     }
 
     const existing = await env.DB.prepare(
@@ -39,7 +40,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
     const row = await env.DB.prepare(
       `UPDATE habits
        SET name = ?, frequency = ?, custom_days = ?, reminder_time = ?, icon = ?,
-           description = ?, position = ?, tags = ?
+           description = ?, position = ?, tags = ?, target_count = ?
        WHERE id = ?
        RETURNING *`
     )
@@ -52,6 +53,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
         'description' in body ? body.description : existing.description,
         body.position ?? existing.position ?? 0,
         'tags' in body ? JSON.stringify(body.tags) : existing.tags,
+        body.target_count ?? existing.target_count ?? 1,
         params.id
       )
       .first() as Record<string, unknown> | null
