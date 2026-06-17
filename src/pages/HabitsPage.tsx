@@ -10,9 +10,9 @@ import { CSS } from '@dnd-kit/utilities'
 import {
   Plus, Flame, Edit2, Trash2, GripVertical, X,
   ChevronLeft, ChevronRight,
-  Activity, Apple, Bike, BookOpen, Coffee, Code2, Dumbbell,
-  Heart, Moon, Music, Pencil, ShoppingCart, Smile,
-  Star, Sun, Target, Timer, Zap,
+  Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
+  Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
+  Star, Sun, Target, Timer, Utensils, Zap,
   type LucideIcon,
 } from 'lucide-react'
 import type { Habit } from '../types'
@@ -29,9 +29,9 @@ type HabitFormData = {
 }
 
 const ICON_MAP: Record<string, LucideIcon> = {
-  Activity, Apple, Bike, BookOpen, Coffee, Code2, Dumbbell,
-  Heart, Moon, Music, Pencil, ShoppingCart, Smile,
-  Star, Sun, Target, Timer, Zap,
+  Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
+  Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
+  Star, Sun, Target, Timer, Utensils, Zap,
 }
 
 const PRESET_ICONS = Object.entries(ICON_MAP).map(([name, Icon]) => ({ name, Icon }))
@@ -289,8 +289,11 @@ function HabitDetailModal({
           </div>
         </div>
 
-        <div className="px-5 pb-3">
+        <div className="px-5 pb-3 relative">
           <YearGrid logs={habit.logs} targetCount={targetCount} today={today} />
+          <span className="absolute bottom-3 right-5 text-[10px] text-gray-400 dark:text-zinc-500 leading-none">
+            {yearCompletionRate(habit.logs, targetCount, today)}%
+          </span>
         </div>
 
         <HabitCalendar habit={habit} today={today} onSetCount={onSetCount} />
@@ -422,10 +425,11 @@ function HabitForm({
 }
 
 function SortableHabitCard({
-  habit, today, onCardClick,
+  habit, today, onSetCount, onCardClick,
 }: {
   habit: HabitWithLogs
   today: string
+  onSetCount: (habitId: string, date: string, count: number) => void
   onCardClick: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -433,10 +437,10 @@ function SortableHabitCard({
     data: { habit },
   })
   const targetCount = habit.target_count ?? 1
-  const done = getLogCount(habit.logs, today) >= targetCount
+  const todayCount = getLogCount(habit.logs, today)
+  const done = todayCount >= targetCount
   const completed = datesCompleted(habit.logs, targetCount)
   const streak = calculateCurrentStreak(completed, today)
-  const pct = yearCompletionRate(habit.logs, targetCount, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const desktop = isDesktop()
 
@@ -477,13 +481,49 @@ function SortableHabitCard({
             </p>
           )}
         </div>
+
+        <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+          {targetCount > 1 ? (
+            <div className="flex items-center gap-1">
+              <button
+                onPointerDown={e => e.stopPropagation()}
+                onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, Math.max(0, todayCount - 1)) }}
+                disabled={todayCount === 0}
+                className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
+                −
+              </button>
+              <div className={`w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
+                done ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300'
+              }`}>
+                {todayCount}/{targetCount}
+              </div>
+              <button
+                onPointerDown={e => e.stopPropagation()}
+                onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, todayCount + 1) }}
+                disabled={done}
+                className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
+                +
+              </button>
+            </div>
+          ) : (
+            <button
+              onPointerDown={e => e.stopPropagation()}
+              onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, done ? 0 : 1) }}
+              className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-colors ${
+                done ? 'bg-[#6366f1] border-[#6366f1]' : 'border-gray-200 dark:border-zinc-700 hover:border-[#6366f1]'
+              }`}>
+              {done && (
+                <svg viewBox="0 0 10 8" className="w-3 h-3">
+                  <path d="M1 4l3 3 5-6" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="relative">
+      <div className="mt-2" style={{ minHeight: '80px' }}>
         <YearGrid logs={habit.logs} targetCount={targetCount} today={today} />
-        <span className="absolute bottom-0 right-0 text-[10px] text-gray-400 dark:text-zinc-500 leading-none pb-px">
-          {pct}%
-        </span>
       </div>
     </li>
   )
@@ -640,6 +680,7 @@ export default function HabitsPage() {
                   key={habit.id}
                   habit={habit}
                   today={today}
+                  onSetCount={setHabitCount}
                   onCardClick={() => setDetailHabit(habit)}
                 />
               ))}

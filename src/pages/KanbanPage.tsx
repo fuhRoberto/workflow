@@ -827,9 +827,11 @@ export default function KanbanPage() {
       ? (over.id as TaskColumn)
       : (overData?.task?.column_id ?? draggedTask.column_id)
     if (draggedTask.column_id !== targetCol) {
-      setTasks(prev => prev.map(t =>
+      const updated = tasksRef.current.map(t =>
         t.id === draggedTask.id ? { ...t, column_id: targetCol } : t
-      ))
+      )
+      tasksRef.current = updated
+      setTasks(updated)
     }
   }
 
