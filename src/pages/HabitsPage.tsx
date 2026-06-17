@@ -63,6 +63,19 @@ function datesCompleted(logs: HabitLog[], targetCount: number): string[] {
   return logs.filter(l => l.count >= targetCount).map(l => l.date)
 }
 
+function yearCompletionRate(logs: HabitLog[], targetCount: number, today: string): number {
+  const end = new Date(today + 'T00:00:00')
+  const start = new Date(end)
+  start.setDate(start.getDate() - 364)
+  let completed = 0
+  const cur = new Date(start)
+  while (cur <= end) {
+    if (getLogCount(logs, cur.toISOString().slice(0, 10)) >= targetCount) completed++
+    cur.setDate(cur.getDate() + 1)
+  }
+  return Math.round(completed / 365 * 100)
+}
+
 function gridCellColor(count: number, targetCount: number): string {
   if (count === 0) return 'bg-gray-100 dark:bg-zinc-700'
   if (targetCount <= 1) return 'bg-[#6366f1]'
@@ -131,7 +144,6 @@ function HabitCalendar({
     const d = new Date(today + 'T00:00:00')
     return { year: d.getFullYear(), month: d.getMonth() }
   })
-  const [retroactive, setRetroactive] = useState(false)
   const { year, month } = viewDate
 
   const daysInMonth = new Date(year, month + 1, 0).getDate()
@@ -145,7 +157,6 @@ function HabitCalendar({
   }
 
   function handleDayClick(ds: string) {
-    if (!retroactive && ds < today) return
     if (ds > today) return
     const cur = getLogCount(habit.logs, ds)
     if (targetCount === 1) {
@@ -191,20 +202,19 @@ function HabitCalendar({
           const isPast = ds < today
           const isFuture = ds > today
           const isToday = ds === today
-          const clickable = isToday || (retroactive && isPast)
 
           return (
             <button
               key={ds}
               onClick={() => handleDayClick(ds)}
-              disabled={isFuture || (!retroactive && isPast)}
+              disabled={isFuture}
               className={[
                 'aspect-square rounded-lg flex flex-col items-center justify-center text-[10px] gap-0.5 transition-colors',
                 isFuture ? 'opacity-20 cursor-default' :
                 done ? 'bg-[#6366f1] text-white' :
                 targetCount > 1 && count > 0 ? gridCellColor(count, targetCount) + ' text-white' :
                 isToday ? 'ring-1 ring-[#6366f1] text-[#6366f1] hover:bg-[#6366f1]/10' :
-                clickable ? 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800' :
+                isPast ? 'text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800' :
                 'text-gray-400 dark:text-zinc-600 opacity-60 cursor-default',
               ].join(' ')}
             >
@@ -217,23 +227,6 @@ function HabitCalendar({
         })}
       </div>
 
-      <div className="flex items-center justify-between mt-3">
-        <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-zinc-400 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={retroactive}
-            onChange={e => setRetroactive(e.target.checked)}
-            className="w-3.5 h-3.5 accent-[#6366f1]"
-          />
-          Jours passés
-        </label>
-        <span className="text-xs text-gray-400 dark:text-zinc-500">
-          {habit.logs.filter(l => {
-            const d = new Date(l.date + 'T00:00:00')
-            return d.getFullYear() === year && d.getMonth() === month && l.count >= targetCount
-          }).length} / {daysInMonth} complétés
-        </span>
-      </div>
     </div>
   )
 }
@@ -429,11 +422,10 @@ function HabitForm({
 }
 
 function SortableHabitCard({
-  habit, today, onSetCount, onCardClick,
+  habit, today, onCardClick,
 }: {
   habit: HabitWithLogs
   today: string
-  onSetCount: (habitId: string, date: string, count: number) => void
   onCardClick: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -441,10 +433,10 @@ function SortableHabitCard({
     data: { habit },
   })
   const targetCount = habit.target_count ?? 1
-  const todayCount = getLogCount(habit.logs, today)
-  const done = todayCount >= targetCount
+  const done = getLogCount(habit.logs, today) >= targetCount
   const completed = datesCompleted(habit.logs, targetCount)
   const streak = calculateCurrentStreak(completed, today)
+  const pct = yearCompletionRate(habit.logs, targetCount, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const desktop = isDesktop()
 
@@ -452,17 +444,6 @@ function SortableHabitCard({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0 : 1,
-  }
-
-  function handleToggle(e: React.MouseEvent) {
-    e.stopPropagation()
-    const newCount = done ? 0 : (targetCount === 1 ? 1 : todayCount + 1)
-    onSetCount(habit.id, today, newCount)
-  }
-
-  function handleCountChange(e: React.MouseEvent, delta: number) {
-    e.stopPropagation()
-    onSetCount(habit.id, today, Math.max(0, todayCount + delta))
   }
 
   return (
@@ -474,7 +455,7 @@ function SortableHabitCard({
       onClick={onCardClick}
       className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 mb-2">
         {!desktop && (
           <div {...listeners} className="touch-none text-gray-300 dark:text-zinc-600 shrink-0">
             <GripVertical size={14} />
@@ -496,51 +477,13 @@ function SortableHabitCard({
             </p>
           )}
         </div>
-
-        <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-          {targetCount > 1 ? (
-            <div className="flex items-center gap-1">
-              <button
-                onPointerDown={e => e.stopPropagation()}
-                onClick={e => handleCountChange(e, -1)}
-                disabled={todayCount === 0}
-                className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
-                −
-              </button>
-              <div className={`w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
-                done ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300'
-              }`}>
-                {todayCount}/{targetCount}
-              </div>
-              <button
-                onPointerDown={e => e.stopPropagation()}
-                onClick={e => handleCountChange(e, 1)}
-                disabled={done}
-                className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
-                +
-              </button>
-            </div>
-          ) : (
-            <button
-              onPointerDown={e => e.stopPropagation()}
-              onClick={handleToggle}
-              className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-colors ${
-                done
-                  ? 'bg-[#6366f1] border-[#6366f1]'
-                  : 'border-gray-200 dark:border-zinc-700 hover:border-[#6366f1]'
-              }`}>
-              {done && (
-                <svg viewBox="0 0 10 8" className="w-3 h-3">
-                  <path d="M1 4l3 3 5-6" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </button>
-          )}
-        </div>
       </div>
 
-      <div className="mt-2">
+      <div className="relative">
         <YearGrid logs={habit.logs} targetCount={targetCount} today={today} />
+        <span className="absolute bottom-0 right-0 text-[10px] text-gray-400 dark:text-zinc-500 leading-none pb-px">
+          {pct}%
+        </span>
       </div>
     </li>
   )
@@ -697,7 +640,6 @@ export default function HabitsPage() {
                   key={habit.id}
                   habit={habit}
                   today={today}
-                  onSetCount={setHabitCount}
                   onCardClick={() => setDetailHabit(habit)}
                 />
               ))}
