@@ -88,20 +88,21 @@ function YearGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount:
     days.push({ date: ds, count: getLogCount(logs, ds) })
     cur.setDate(cur.getDate() + 1)
   }
-  // pad to full weeks so grid fills correctly
+  // pad to full weeks
   while (days.length % 7 !== 0) {
-    const d = new Date(cur)
-    days.push({ date: d.toISOString().slice(0, 10), count: 0 })
+    days.push({ date: cur.toISOString().slice(0, 10), count: 0 })
     cur.setDate(cur.getDate() + 1)
   }
+  const numWeeks = days.length / 7
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full">
       <div style={{
         display: 'grid',
-        gridTemplateRows: 'repeat(7, 10px)',
-        gridAutoColumns: '10px',
+        gridTemplateRows: 'repeat(7, 1fr)',
+        gridAutoColumns: '1fr',
         gridAutoFlow: 'column',
+        aspectRatio: `${numWeeks} / 7`,
         gap: '2px',
       }}>
         {days.map(({ date, count }) => (
