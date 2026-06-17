@@ -81,33 +81,37 @@ function YearGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount:
   const dow = (start.getDay() + 6) % 7
   start.setDate(start.getDate() - dow)
 
-  const weeks: { date: string; count: number }[][] = []
+  const days: { date: string; count: number }[] = []
   const cur = new Date(start)
   while (cur <= end) {
-    const week: { date: string; count: number }[] = []
-    for (let d = 0; d < 7; d++) {
-      const ds = cur.toISOString().slice(0, 10)
-      week.push({ date: ds, count: getLogCount(logs, ds) })
-      cur.setDate(cur.getDate() + 1)
-    }
-    weeks.push(week)
+    const ds = cur.toISOString().slice(0, 10)
+    days.push({ date: ds, count: getLogCount(logs, ds) })
+    cur.setDate(cur.getDate() + 1)
+  }
+  // pad to full weeks so grid fills correctly
+  while (days.length % 7 !== 0) {
+    const d = new Date(cur)
+    days.push({ date: d.toISOString().slice(0, 10), count: 0 })
+    cur.setDate(cur.getDate() + 1)
   }
 
   return (
     <div className="w-full overflow-x-auto">
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))`, gap: '2px' }}>
-        {weeks.map((week, wi) => (
-          <div key={wi} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            {week.map(({ date, count }) => (
-              <div
-                key={date}
-                title={`${date}: ${count}/${targetCount}`}
-                className={`w-full aspect-square rounded-[2px] ${
-                  date > today ? 'bg-transparent' : gridCellColor(count, targetCount)
-                }`}
-              />
-            ))}
-          </div>
+      <div style={{
+        display: 'grid',
+        gridTemplateRows: 'repeat(7, 10px)',
+        gridAutoColumns: '10px',
+        gridAutoFlow: 'column',
+        gap: '2px',
+      }}>
+        {days.map(({ date, count }) => (
+          <div
+            key={date}
+            title={`${date}: ${count}/${targetCount}`}
+            className={`rounded-[2px] ${
+              date > today ? 'opacity-0' : gridCellColor(count, targetCount)
+            }`}
+          />
         ))}
       </div>
     </div>
