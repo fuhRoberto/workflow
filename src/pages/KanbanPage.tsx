@@ -266,9 +266,9 @@ function TaskForm({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-50 p-4"
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-50 p-4 modal-overlay"
       onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto">
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
             {initial?.id ? 'Modifier la tâche' : 'Nouvelle tâche'}
@@ -636,9 +636,9 @@ function TimeStatsModal({ task, onClose }: { task: Task; onClose: () => void }) 
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-50 p-4"
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-50 p-4 modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl">
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl modal-sheet">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-semibold text-sm text-gray-900 dark:text-zinc-50">Temps par colonne</h2>
           <button onClick={onClose} className="text-gray-300 hover:text-gray-500 dark:hover:text-zinc-400"><X size={16}/></button>
@@ -968,8 +968,8 @@ export default function KanbanPage() {
       )}
 
       {deleteTarget && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-gray-900 dark:text-zinc-50">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-overlay">
+          <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-gray-900 dark:text-zinc-50 modal-centered">
             <h3 className="font-semibold mb-2">Supprimer cette tâche ?</h3>
             <p className="text-sm text-gray-500 dark:text-zinc-400 mb-5">Cette action est irréversible.</p>
             <div className="flex gap-2">
@@ -993,7 +993,7 @@ export default function KanbanPage() {
       {contextMenu && (
         <div
           style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x }}
-          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px]">
+          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px] context-menu-in">
           <button
             className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
             onClick={() => { openAdd('todo'); setContextMenu(null) }}>

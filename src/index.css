@@ -40,3 +40,38 @@ html.dark ::-webkit-scrollbar-thumb {
   background: #d1d5db;
   border-radius: 2px;
 }
+
+@keyframes modal-overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes modal-sheet-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes modal-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes menu-scale-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.modal-overlay  { animation: modal-overlay-in 0.2s ease-out both; }
+.modal-sheet    { animation: modal-sheet-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.modal-centered { animation: modal-scale-in 0.2s ease-out both; }
+.context-menu-in {
+  animation: menu-scale-in 0.12s ease-out both;
+  transform-origin: top left;
+}
+
+@media (min-width: 768px) {
+  .modal-sheet { animation: modal-scale-in 0.2s ease-out both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay, .modal-sheet, .modal-centered, .context-menu-in {
+    animation: none;
+  }
+}

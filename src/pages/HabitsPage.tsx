@@ -300,10 +300,10 @@ function HabitDetailModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 flex items-end md:items-center justify-center z-50"
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end md:items-center justify-center z-50 modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-white dark:bg-zinc-900 rounded-t-2xl md:rounded-2xl w-full max-w-lg shadow-2xl max-h-[92dvh] overflow-y-auto">
+      <div className="bg-white dark:bg-zinc-900 rounded-t-2xl md:rounded-2xl w-full max-w-lg shadow-2xl max-h-[92dvh] overflow-y-auto modal-sheet">
         <div className="flex items-start gap-3 p-5 pb-3">
           <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
             {HabitIcon
@@ -382,9 +382,9 @@ function HabitForm({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-end md:items-center justify-center z-[60] p-4"
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-[60] p-4 modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto">
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
             {initial ? "Modifier l'habitude" : 'Nouvelle habitude'}
@@ -817,8 +817,8 @@ export default function HabitsPage() {
       )}
 
       {deleteHabitTarget && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[70] p-4">
-          <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-gray-900 dark:text-zinc-50">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[70] p-4 modal-overlay">
+          <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-gray-900 dark:text-zinc-50 modal-centered">
             <h3 className="font-semibold mb-2">Supprimer cette habitude ?</h3>
             <p className="text-sm text-gray-500 dark:text-zinc-400 mb-5">Cette action est irréversible.</p>
             <div className="flex gap-3">
@@ -838,7 +838,7 @@ export default function HabitsPage() {
       {habitContextMenu && (
         <div
           style={{ position: 'fixed', top: habitContextMenu.y, left: habitContextMenu.x }}
-          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px]">
+          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px] context-menu-in">
           <button
             className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
             onClick={() => { setEditingHabit(null); setFormOpen(true); setHabitContextMenu(null) }}>
