@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { Habit } from '../types'
-import { calculateCurrentStreak } from '../habits/streakUtils'
+import { calculateCurrentStreak, previousDay } from '../habits/streakUtils'
 
 type HabitLog = { date: string; count: number }
 type HabitWithLogs = Habit & { logs: HabitLog[] }
@@ -85,6 +85,21 @@ function weeklyStreak(logs: HabitLog[], targetCount: number, today: string): num
   return streak
 }
 
+function liveStreak(completed: string[], today: string): number {
+  const set = new Set(completed)
+  if (set.has(today)) return calculateCurrentStreak(completed, today)
+  return calculateCurrentStreak(completed, previousDay(today))
+}
+
+function liveWeeklyStreak(logs: HabitLog[], targetCount: number, today: string): number {
+  const curWeek = weekStart(today)
+  const hasCurrentWeek = logs.some(l => l.count >= targetCount && weekStart(l.date) === curWeek)
+  if (hasCurrentWeek) return weeklyStreak(logs, targetCount, today)
+  const prevWeek = new Date(curWeek + 'T00:00:00Z')
+  prevWeek.setUTCDate(prevWeek.getUTCDate() - 7)
+  return weeklyStreak(logs, targetCount, prevWeek.toISOString().slice(0, 10))
+}
+
 function yearCompletionRate(logs: HabitLog[], targetCount: number, today: string, frequency: string = 'daily'): number {
   if (frequency === 'weekly') {
     const end = new Date(today + 'T00:00:00Z')
@@ -124,7 +139,7 @@ function gridCellColor(count: number, targetCount: number): string {
   return 'bg-[#6366f1]/20'
 }
 
-function YearGrid({ logs, targetCount, today, weeks = 53 }: { logs: HabitLog[]; targetCount: number; today: string; weeks?: number }) {
+function YearGrid({ logs, targetCount, today, weeks = 53, compact = false }: { logs: HabitLog[]; targetCount: number; today: string; weeks?: number; compact?: boolean }) {
   const end = new Date(today + 'T00:00:00Z')
   const start = new Date(end)
   start.setUTCDate(start.getUTCDate() - weeks * 7 + 1)
@@ -145,14 +160,15 @@ function YearGrid({ logs, targetCount, today, weeks = 53 }: { logs: HabitLog[]; 
   const numWeeks = days.length / 7
 
   return (
-    <div className="w-full">
+    <div className="w-full" style={compact ? { maxHeight: '44px' } : undefined}>
       <div style={{
         display: 'grid',
         gridTemplateRows: 'repeat(7, 1fr)',
         gridAutoColumns: '1fr',
         gridAutoFlow: 'column',
-        aspectRatio: `${numWeeks} / 7`,
-        gap: '2px',
+        aspectRatio: compact ? undefined : `${numWeeks} / 7`,
+        height: compact ? '44px' : undefined,
+        gap: compact ? '1px' : '2px',
       }}>
         {days.map(({ date, count }) => (
           <div
@@ -279,8 +295,8 @@ function HabitDetailModal({
   const targetCount = habit.target_count ?? 1
   const completed = datesCompleted(habit.logs, targetCount)
   const streak = habit.frequency === 'weekly'
-    ? weeklyStreak(habit.logs, targetCount, today)
-    : calculateCurrentStreak(completed, today)
+    ? liveWeeklyStreak(habit.logs, targetCount, today)
+    : liveStreak(completed, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
 
   return (
@@ -308,9 +324,11 @@ function HabitDetailModal({
               {targetCount > 1 && (
                 <span className="text-xs text-gray-400 dark:text-zinc-500">· {targetCount}×/jour</span>
               )}
-              <span className="flex items-center gap-0.5 text-xs text-orange-500 font-medium">
-                <Flame size={11} />{streak}j
-              </span>
+              {streak > 0 && (
+                <span className="flex items-center gap-0.5 text-xs text-orange-500 font-medium">
+                  <Flame size={11} />{streak}j
+                </span>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
@@ -342,12 +360,12 @@ function HabitDetailModal({
 }
 
 function HabitForm({
-  initial, onSave, onClose, onDelete,
+  initial, onSave, onClose, onDeleteRequest,
 }: {
   initial?: HabitWithLogs
   onSave: (data: HabitFormData) => Promise<void>
   onClose: () => void
-  onDelete?: () => void
+  onDeleteRequest?: () => void
 }) {
   const [form, setForm] = useState<HabitFormData>({
     name:         initial?.name ?? '',
@@ -451,8 +469,8 @@ function HabitForm({
           </button>
         </div>
 
-        {initial && onDelete && (
-          <button onClick={onDelete}
+        {initial && onDeleteRequest && (
+          <button onClick={onDeleteRequest}
             className="w-full mt-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
             <Trash2 size={13} className="inline mr-1" />
             Supprimer l'habitude
@@ -480,8 +498,8 @@ function SortableHabitCard({
   const done = todayCount >= targetCount
   const completed = datesCompleted(habit.logs, targetCount)
   const streak = habit.frequency === 'weekly'
-    ? weeklyStreak(habit.logs, targetCount, today)
-    : calculateCurrentStreak(completed, today)
+    ? liveWeeklyStreak(habit.logs, targetCount, today)
+    : liveStreak(completed, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const desktop = isDesktop()
 
@@ -498,6 +516,7 @@ function SortableHabitCard({
       {...attributes}
       {...(desktop ? listeners : {})}
       onClick={onCardClick}
+      data-habit-id={habit.id}
       className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
     >
       <div className="flex items-center gap-3 mb-2">
@@ -516,9 +535,11 @@ function SortableHabitCard({
 
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 truncate">{habit.name}</p>
-          <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
-            <Flame size={10} />{streak}j
-          </p>
+          {streak > 0 && (
+            <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
+              <Flame size={10} />{streak}j
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
@@ -562,7 +583,7 @@ function SortableHabitCard({
       </div>
 
       <div className="mt-2">
-        <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={desktop ? 53 : 13} />
+        <YearGrid logs={habit.logs} targetCount={targetCount} today={today} compact />
       </div>
     </li>
   )
@@ -577,7 +598,18 @@ export default function HabitsPage() {
   const [editingHabit, setEditingHabit] = useState<HabitWithLogs | null>(null)
   const [detailHabit, setDetailHabit] = useState<HabitWithLogs | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [deleteHabitTarget, setDeleteHabitTarget] = useState<HabitWithLogs | null>(null)
+  const [habitContextMenu, setHabitContextMenu] = useState<{ x: number; y: number; targetHabitId?: string } | null>(null)
   const today = todayUTC()
+
+  useEffect(() => {
+    if (!habitContextMenu) return
+    function close() { setHabitContextMenu(null) }
+    function handleKey(e: KeyboardEvent) { if (e.key === 'Escape') setHabitContextMenu(null) }
+    document.addEventListener('click', close)
+    document.addEventListener('keydown', handleKey)
+    return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', handleKey) }
+  }, [habitContextMenu])
 
   useEffect(() => { habitsRef.current = habits }, [habits])
 
@@ -645,12 +677,27 @@ export default function HabitsPage() {
     setEditingHabit(null)
   }
 
-  async function deleteHabit(habit: HabitWithLogs) {
-    setHabits(prev => prev.filter(h => h.id !== habit.id))
+  function requestDeleteHabit(habit: HabitWithLogs) {
+    setDeleteHabitTarget(habit)
     setFormOpen(false)
     setEditingHabit(null)
+  }
+
+  async function confirmDeleteHabit() {
+    const target = deleteHabitTarget
+    if (!target) return
+    setDeleteHabitTarget(null)
     setDetailHabit(null)
-    await api(`/api/habits/${habit.id}`, { method: 'DELETE' })
+    setHabits(prev => prev.filter(h => h.id !== target.id))
+    await api(`/api/habits/${target.id}`, { method: 'DELETE' })
+  }
+
+  function handleHabitContextMenu(e: React.MouseEvent) {
+    e.preventDefault()
+    if (!window.matchMedia('(pointer: fine)').matches) return
+    const habitEl = (e.target as HTMLElement).closest('[data-habit-id]')
+    const targetHabitId = habitEl?.getAttribute('data-habit-id') ?? undefined
+    setHabitContextMenu({ x: e.clientX, y: e.clientY, targetHabitId })
   }
 
   function handleDragStart(event: DragStartEvent) {
@@ -692,7 +739,7 @@ export default function HabitsPage() {
   )
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleHabitContextMenu}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0">
         <h1 className="text-base font-semibold text-gray-900 dark:text-zinc-50">Habitudes</h1>
         <button onClick={() => { setEditingHabit(null); setFormOpen(true) }}
@@ -761,8 +808,56 @@ export default function HabitsPage() {
           initial={editingHabit ?? undefined}
           onSave={saveHabit}
           onClose={() => { setFormOpen(false); setEditingHabit(null) }}
-          onDelete={editingHabit ? () => deleteHabit(editingHabit) : undefined}
+          onDeleteRequest={editingHabit ? () => requestDeleteHabit(editingHabit) : undefined}
         />
+      )}
+
+      {deleteHabitTarget && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[70] p-4">
+          <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-gray-900 dark:text-zinc-50">
+            <h3 className="font-semibold mb-2">Supprimer cette habitude ?</h3>
+            <p className="text-sm text-gray-500 dark:text-zinc-400 mb-5">Cette action est irréversible.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setDeleteHabitTarget(null)}
+                className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
+                Annuler
+              </button>
+              <button onClick={confirmDeleteHabit}
+                className="flex-1 py-2 rounded-lg bg-red-500 text-white text-sm hover:bg-red-600">
+                Supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {habitContextMenu && (
+        <div
+          style={{ position: 'fixed', top: habitContextMenu.y, left: habitContextMenu.x }}
+          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px]">
+          <button
+            className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+            onClick={() => { setEditingHabit(null); setFormOpen(true); setHabitContextMenu(null) }}>
+            Nouvelle habitude
+          </button>
+          {habitContextMenu.targetHabitId && (() => {
+            const habit = habits.find(h => h.id === habitContextMenu.targetHabitId)
+            return habit ? (
+              <>
+                <button
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+                  onClick={() => { setEditingHabit(habit); setFormOpen(true); setHabitContextMenu(null) }}>
+                  Modifier
+                </button>
+                <button
+                  className="w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                  onClick={() => { requestDeleteHabit(habit); setHabitContextMenu(null) }}>
+                  Supprimer
+                </button>
+              </>
+            ) : null
+          })()}
+        </div>
       )}
     </div>
   )
