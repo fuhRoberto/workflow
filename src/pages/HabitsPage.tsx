@@ -139,7 +139,7 @@ function gridCellColor(count: number, targetCount: number): string {
   return 'bg-[#6366f1]/20'
 }
 
-function YearGrid({ logs, targetCount, today, weeks = 53, compact = false }: { logs: HabitLog[]; targetCount: number; today: string; weeks?: number; compact?: boolean }) {
+function YearGrid({ logs, targetCount, today, weeks = 53 }: { logs: HabitLog[]; targetCount: number; today: string; weeks?: number }) {
   const end = new Date(today + 'T00:00:00Z')
   const start = new Date(end)
   start.setUTCDate(start.getUTCDate() - weeks * 7 + 1)
@@ -160,15 +160,14 @@ function YearGrid({ logs, targetCount, today, weeks = 53, compact = false }: { l
   const numWeeks = days.length / 7
 
   return (
-    <div className="w-full" style={compact ? { maxHeight: '44px' } : undefined}>
+    <div className="w-full">
       <div style={{
         display: 'grid',
         gridTemplateRows: 'repeat(7, 1fr)',
         gridAutoColumns: '1fr',
         gridAutoFlow: 'column',
-        aspectRatio: compact ? undefined : `${numWeeks} / 7`,
-        height: compact ? '44px' : undefined,
-        gap: compact ? '1px' : '2px',
+        aspectRatio: `${numWeeks} / 7`,
+        gap: '2px',
       }}>
         {days.map(({ date, count }) => (
           <div
@@ -583,7 +582,7 @@ function SortableHabitCard({
       </div>
 
       <div className="mt-2">
-        <YearGrid logs={habit.logs} targetCount={targetCount} today={today} compact />
+        <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
       </div>
     </li>
   )
