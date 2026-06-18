@@ -693,7 +693,11 @@ export default function HabitsPage() {
     setDeleteHabitTarget(null)
     setDetailHabit(null)
     setHabits(prev => prev.filter(h => h.id !== target.id))
-    await api(`/api/habits/${target.id}`, { method: 'DELETE' })
+    try {
+      await api(`/api/habits/${target.id}`, { method: 'DELETE' })
+    } catch {
+      loadHabits()
+    }
   }
 
   function handleHabitContextMenu(e: React.MouseEvent) {
