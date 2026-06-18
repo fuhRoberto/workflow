@@ -356,7 +356,7 @@ function TaskForm({
             ) : (
               <input type="date" value={form.due_date}
                 onChange={(e) => setForm(f => ({ ...f, due_date: e.target.value }))}
-                className="block border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
+                className="block border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full min-w-0 appearance-none outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
               />
             )}
           </div>
