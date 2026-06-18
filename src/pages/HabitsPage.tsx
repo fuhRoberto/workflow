@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  DndContext, DragOverlay, PointerSensor, TouchSensor, useSensor, useSensors,
+  DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors,
   type DragStartEvent, type DragEndEvent,
 } from '@dnd-kit/core'
 import {
@@ -63,15 +63,52 @@ function datesCompleted(logs: HabitLog[], targetCount: number): string[] {
   return logs.filter(l => l.count >= targetCount).map(l => l.date)
 }
 
-function yearCompletionRate(logs: HabitLog[], targetCount: number, today: string): number {
-  const end = new Date(today + 'T00:00:00')
+function weekStart(dateStr: string): string {
+  const d = new Date(dateStr + 'T00:00:00Z')
+  const dow = (d.getUTCDay() + 6) % 7
+  d.setUTCDate(d.getUTCDate() - dow)
+  return d.toISOString().slice(0, 10)
+}
+
+function weeklyStreak(logs: HabitLog[], targetCount: number, today: string): number {
+  const completedWeeks = new Set(
+    logs.filter(l => l.count >= targetCount).map(l => weekStart(l.date))
+  )
+  const d = new Date(today + 'T00:00:00Z')
+  const dow = (d.getUTCDay() + 6) % 7
+  d.setUTCDate(d.getUTCDate() - dow)
+  let streak = 0
+  while (completedWeeks.has(d.toISOString().slice(0, 10))) {
+    streak++
+    d.setUTCDate(d.getUTCDate() - 7)
+  }
+  return streak
+}
+
+function yearCompletionRate(logs: HabitLog[], targetCount: number, today: string, frequency: string = 'daily'): number {
+  if (frequency === 'weekly') {
+    const end = new Date(today + 'T00:00:00Z')
+    const endDow = (end.getUTCDay() + 6) % 7
+    end.setUTCDate(end.getUTCDate() - endDow)
+    const completedWeeks = new Set(
+      logs.filter(l => l.count >= targetCount).map(l => weekStart(l.date))
+    )
+    let done = 0
+    const cur = new Date(end)
+    for (let i = 0; i < 52; i++) {
+      if (completedWeeks.has(cur.toISOString().slice(0, 10))) done++
+      cur.setUTCDate(cur.getUTCDate() - 7)
+    }
+    return Math.round(done / 52 * 100)
+  }
+  const end = new Date(today + 'T00:00:00Z')
   const start = new Date(end)
-  start.setDate(start.getDate() - 364)
+  start.setUTCDate(start.getUTCDate() - 364)
   let completed = 0
   const cur = new Date(start)
   while (cur <= end) {
     if (getLogCount(logs, cur.toISOString().slice(0, 10)) >= targetCount) completed++
-    cur.setDate(cur.getDate() + 1)
+    cur.setUTCDate(cur.getUTCDate() + 1)
   }
   return Math.round(completed / 365 * 100)
 }
@@ -87,24 +124,23 @@ function gridCellColor(count: number, targetCount: number): string {
   return 'bg-[#6366f1]/20'
 }
 
-function YearGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount: number; today: string }) {
-  const end = new Date(today + 'T00:00:00')
+function YearGrid({ logs, targetCount, today, weeks = 53 }: { logs: HabitLog[]; targetCount: number; today: string; weeks?: number }) {
+  const end = new Date(today + 'T00:00:00Z')
   const start = new Date(end)
-  start.setDate(start.getDate() - 364)
-  const dow = (start.getDay() + 6) % 7
-  start.setDate(start.getDate() - dow)
+  start.setUTCDate(start.getUTCDate() - weeks * 7 + 1)
+  const dow = (start.getUTCDay() + 6) % 7
+  start.setUTCDate(start.getUTCDate() - dow)
 
   const days: { date: string; count: number }[] = []
   const cur = new Date(start)
   while (cur <= end) {
     const ds = cur.toISOString().slice(0, 10)
     days.push({ date: ds, count: getLogCount(logs, ds) })
-    cur.setDate(cur.getDate() + 1)
+    cur.setUTCDate(cur.getUTCDate() + 1)
   }
-  // pad to full weeks
   while (days.length % 7 !== 0) {
     days.push({ date: cur.toISOString().slice(0, 10), count: 0 })
-    cur.setDate(cur.getDate() + 1)
+    cur.setUTCDate(cur.getUTCDate() + 1)
   }
   const numWeeks = days.length / 7
 
@@ -242,7 +278,9 @@ function HabitDetailModal({
 }) {
   const targetCount = habit.target_count ?? 1
   const completed = datesCompleted(habit.logs, targetCount)
-  const streak = calculateCurrentStreak(completed, today)
+  const streak = habit.frequency === 'weekly'
+    ? weeklyStreak(habit.logs, targetCount, today)
+    : calculateCurrentStreak(completed, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
 
   return (
@@ -270,11 +308,9 @@ function HabitDetailModal({
               {targetCount > 1 && (
                 <span className="text-xs text-gray-400 dark:text-zinc-500">· {targetCount}×/jour</span>
               )}
-              {streak > 0 && (
-                <span className="flex items-center gap-0.5 text-xs text-orange-500 font-medium">
-                  <Flame size={11} />{streak}j
-                </span>
-              )}
+              <span className="flex items-center gap-0.5 text-xs text-orange-500 font-medium">
+                <Flame size={11} />{streak}j
+              </span>
             </div>
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
@@ -289,14 +325,17 @@ function HabitDetailModal({
           </div>
         </div>
 
-        <div className="px-5 pb-3 relative">
+        <div className="px-5 pb-3">
           <YearGrid logs={habit.logs} targetCount={targetCount} today={today} />
-          <span className="absolute bottom-3 right-5 text-[10px] text-gray-400 dark:text-zinc-500 leading-none">
-            {yearCompletionRate(habit.logs, targetCount, today)}%
-          </span>
         </div>
 
         <HabitCalendar habit={habit} today={today} onSetCount={onSetCount} />
+
+        <div className="flex justify-end px-5 pb-4">
+          <span className="text-xs text-gray-400 dark:text-zinc-500">
+            365j : {yearCompletionRate(habit.logs, targetCount, today, habit.frequency ?? 'daily')}%
+          </span>
+        </div>
       </div>
     </div>
   )
@@ -345,7 +384,7 @@ function HabitForm({
             onKeyDown={e => e.key === 'Enter' && handleSave()}
             className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
-          <textarea placeholder="Description (optionnel)"
+          <textarea placeholder="Description"
             value={form.description}
             onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
             rows={2}
@@ -440,7 +479,9 @@ function SortableHabitCard({
   const todayCount = getLogCount(habit.logs, today)
   const done = todayCount >= targetCount
   const completed = datesCompleted(habit.logs, targetCount)
-  const streak = calculateCurrentStreak(completed, today)
+  const streak = habit.frequency === 'weekly'
+    ? weeklyStreak(habit.logs, targetCount, today)
+    : calculateCurrentStreak(completed, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const desktop = isDesktop()
 
@@ -475,11 +516,9 @@ function SortableHabitCard({
 
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 truncate">{habit.name}</p>
-          {streak > 0 && (
-            <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
-              <Flame size={10} />{streak} jour{streak > 1 ? 's' : ''}
-            </p>
-          )}
+          <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
+            <Flame size={10} />{streak}j
+          </p>
         </div>
 
         <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
@@ -522,8 +561,8 @@ function SortableHabitCard({
         </div>
       </div>
 
-      <div className="mt-2" style={{ minHeight: '80px' }}>
-        <YearGrid logs={habit.logs} targetCount={targetCount} today={today} />
+      <div className="mt-2">
+        <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={desktop ? 53 : 13} />
       </div>
     </li>
   )
@@ -543,7 +582,7 @@ export default function HabitsPage() {
   useEffect(() => { habitsRef.current = habits }, [habits])
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { delay: 500, tolerance: 5 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
   )
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
-  DndContext, DragOverlay, PointerSensor, TouchSensor, useSensor, useSensors,
+  DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors,
   closestCorners, type DragStartEvent, type DragEndEvent, type DragOverEvent,
 } from '@dnd-kit/core'
 import {
@@ -675,6 +675,7 @@ export default function KanbanPage() {
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'all'>('all')
   const [tagFilter, setTagFilter] = useState<string | null>(() => searchParams.get('tag') ?? null)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const dragInitialColRef = useRef<TaskColumn | null>(null)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; targetTaskId?: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
   const [statsTask, setStatsTask] = useState<Task | null>(null)
@@ -682,7 +683,7 @@ export default function KanbanPage() {
   useEffect(() => { tasksRef.current = tasks }, [tasks])
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { delay: 500, tolerance: 5 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
   )
 
@@ -815,6 +816,8 @@ export default function KanbanPage() {
 
   function handleDragStart(event: DragStartEvent) {
     setActiveId(event.active.id as string)
+    const task = tasksRef.current.find(t => t.id === event.active.id)
+    dragInitialColRef.current = task?.column_id ?? null
   }
 
   function handleDragOver(event: DragOverEvent) {
@@ -838,27 +841,38 @@ export default function KanbanPage() {
   async function handleDragEnd(event: DragEndEvent) {
     setActiveId(null)
     const { active, over } = event
-    if (!over || active.id === over.id) return
 
     const freshTasks = tasksRef.current
     const draggedTask = freshTasks.find(t => t.id === active.id)
     if (!draggedTask) return
 
-    const overData = over.data.current as { isColumn?: boolean; task?: Task } | undefined
-    const targetCol: TaskColumn = overData?.isColumn
-      ? (over.id as TaskColumn)
-      : (overData?.task?.column_id ?? draggedTask.column_id)
+    const initialCol = dragInitialColRef.current
+    dragInitialColRef.current = null
+    const movedColumn = initialCol !== null && draggedTask.column_id !== initialCol
+
+    // Skip if no meaningful target AND column didn't change.
+    // Note: after a cross-column move + re-render, over.id can equal active.id
+    // because the dragged card now occupies the drop position. movedColumn
+    // ensures we still save in that case.
+    if (!movedColumn && (!over || active.id === over.id)) return
+
+    const targetCol = draggedTask.column_id  // already updated by handleDragOver
 
     const colTasks = freshTasks
       .filter(t => t.column_id === targetCol && t.id !== draggedTask.id)
       .sort((a, b) => a.position - b.position)
 
     let newPosition: number
-    if (overData?.isColumn) {
-      newPosition = nextPosition(colTasks)
+    if (over && over.id !== active.id) {
+      const overData = over.data.current as { isColumn?: boolean } | undefined
+      if (overData?.isColumn) {
+        newPosition = nextPosition(colTasks)
+      } else {
+        const overIdx = colTasks.findIndex(t => t.id === over.id)
+        newPosition = positionBetween(colTasks[overIdx - 1], colTasks[overIdx])
+      }
     } else {
-      const overIdx = colTasks.findIndex(t => t.id === over.id)
-      newPosition = positionBetween(colTasks[overIdx - 1], colTasks[overIdx])
+      newPosition = nextPosition(colTasks)
     }
 
     setTasks(prev => prev.map(t =>
