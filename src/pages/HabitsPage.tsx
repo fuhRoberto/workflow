@@ -582,7 +582,12 @@ function SortableHabitCard({
       </div>
 
       <div className="mt-2">
-        <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
+        <div className="sm:hidden">
+          <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
+        </div>
+        <div className="hidden sm:block">
+          <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={53} />
+        </div>
       </div>
     </li>
   )
