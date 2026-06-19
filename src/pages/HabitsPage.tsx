@@ -8,14 +8,14 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  Plus, Flame, Edit2, Trash2, GripVertical, X,
+  Plus, Flame, Edit2, Trash2, GripVertical, X, Tag,
   ChevronLeft, ChevronRight,
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
   Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
   Star, Sun, Target, Timer, Utensils, Zap,
   type LucideIcon,
 } from 'lucide-react'
-import type { Habit } from '../types'
+import type { Habit, HabitCategory } from '../types'
 import { calculateCurrentStreak, previousDay } from '../habits/streakUtils'
 
 type HabitLog = { date: string; count: number }
@@ -26,7 +26,12 @@ type HabitFormData = {
   icon: string
   description: string
   target_count: number
+  category_id: string
 }
+
+const CATEGORY_COLORS = [
+  '#6b7280','#6366f1','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444','#8b5cf6',
+]
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
@@ -359,12 +364,13 @@ function HabitDetailModal({
 }
 
 function HabitForm({
-  initial, onSave, onClose, onDeleteRequest,
+  initial, onSave, onClose, onDeleteRequest, categories,
 }: {
   initial?: HabitWithLogs
   onSave: (data: HabitFormData) => Promise<void>
   onClose: () => void
   onDeleteRequest?: () => void
+  categories: HabitCategory[]
 }) {
   const [form, setForm] = useState<HabitFormData>({
     name:         initial?.name ?? '',
@@ -372,6 +378,7 @@ function HabitForm({
     icon:         initial?.icon ?? '',
     description:  initial?.description ?? '',
     target_count: initial?.target_count ?? 1,
+    category_id:  initial?.category_id ?? '',
   })
   const [saving, setSaving] = useState(false)
 
@@ -407,6 +414,18 @@ function HabitForm({
             rows={2}
             className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] resize-none bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
           />
+
+          {categories.length > 0 && (
+            <select
+              value={form.category_id}
+              onChange={e => setForm(f => ({ ...f, category_id: e.target.value }))}
+              className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100">
+              <option value="">Sans catégorie</option>
+              {categories.map(c => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          )}
 
           <div>
             <p className="text-xs text-gray-500 dark:text-zinc-400 mb-2">Icône</p>
@@ -481,12 +500,13 @@ function HabitForm({
 }
 
 function SortableHabitCard({
-  habit, today, onSetCount, onCardClick,
+  habit, today, onSetCount, onCardClick, categoryColor,
 }: {
   habit: HabitWithLogs
   today: string
   onSetCount: (habitId: string, date: string, count: number) => void
   onCardClick: () => void
+  categoryColor?: string
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: habit.id,
@@ -533,7 +553,10 @@ function SortableHabitCard({
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 truncate">{habit.name}</p>
+          <div className="flex items-center gap-1.5">
+            {categoryColor && <span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: categoryColor }} />}
+            <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 truncate">{habit.name}</p>
+          </div>
           {streak > 0 && (
             <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
               <Flame size={10} />{streak}j
@@ -593,6 +616,127 @@ function SortableHabitCard({
   )
 }
 
+function CategoryManager({
+  categories, onClose, onCreated, onUpdated, onDeleted,
+}: {
+  categories: HabitCategory[]
+  onClose: () => void
+  onCreated: (cat: HabitCategory) => void
+  onUpdated: (cat: HabitCategory) => void
+  onDeleted: (id: string) => void
+}) {
+  const [newName, setNewName] = useState('')
+  const [newColor, setNewColor] = useState(CATEGORY_COLORS[1])
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  async function handleCreate() {
+    if (!newName.trim()) return
+    setSaving(true)
+    try {
+      const cat = await api<HabitCategory>('/api/habit-categories', {
+        method: 'POST',
+        body: JSON.stringify({ name: newName.trim(), color: newColor }),
+      })
+      onCreated(cat)
+      setNewName('')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleUpdate(id: string) {
+    if (!editName.trim()) return
+    const cat = await api<HabitCategory>(`/api/habit-categories/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name: editName.trim() }),
+    })
+    onUpdated(cat)
+    setEditingId(null)
+  }
+
+  async function handleDelete(id: string) {
+    await api(`/api/habit-categories/${id}`, { method: 'DELETE' })
+    onDeleted(id)
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-[60] p-4 modal-overlay"
+      onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl max-h-[80dvh] flex flex-col modal-sheet">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">Catégories</h2>
+          <button onClick={onClose} className="text-gray-300 hover:text-gray-500 dark:hover:text-zinc-400"><X size={16} /></button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto">
+          {categories.length === 0 && (
+            <p className="text-sm text-gray-400 dark:text-zinc-500 text-center py-4">Aucune catégorie</p>
+          )}
+          <ul className="flex flex-col gap-1 mb-4">
+            {categories.map(cat => (
+              <li key={cat.id} className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 group">
+                <span className="w-3 h-3 rounded-full flex-none" style={{ backgroundColor: cat.color }} />
+                {editingId === cat.id ? (
+                  <input
+                    autoFocus
+                    value={editName}
+                    onChange={e => setEditName(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') handleUpdate(cat.id); if (e.key === 'Escape') setEditingId(null) }}
+                    onBlur={() => handleUpdate(cat.id)}
+                    className="flex-1 text-sm bg-transparent outline-none border-b border-[#6366f1] text-gray-900 dark:text-zinc-100"
+                  />
+                ) : (
+                  <span className="flex-1 text-sm text-gray-800 dark:text-zinc-100">{cat.name}</span>
+                )}
+                <button
+                  onClick={() => { setEditingId(cat.id); setEditName(cat.name) }}
+                  className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-opacity">
+                  <Edit2 size={12} />
+                </button>
+                <button
+                  onClick={() => handleDelete(cat.id)}
+                  className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-opacity">
+                  <Trash2 size={12} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="border-t border-gray-100 dark:border-zinc-800 pt-4">
+          <p className="text-xs text-gray-500 dark:text-zinc-400 mb-2">Nouvelle catégorie</p>
+          <div className="flex gap-2 mb-2">
+            {CATEGORY_COLORS.map(color => (
+              <button key={color} type="button"
+                onClick={() => setNewColor(color)}
+                className={`w-5 h-5 rounded-full flex-none transition-transform ${newColor === color ? 'scale-125 ring-2 ring-offset-1 ring-gray-400' : ''}`}
+                style={{ backgroundColor: color }}
+              />
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <input
+              placeholder="Nom"
+              value={newName}
+              onChange={e => setNewName(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleCreate()}
+              className="flex-1 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
+            />
+            <button
+              disabled={!newName.trim() || saving}
+              onClick={handleCreate}
+              className="px-3 py-2 bg-[#6366f1] text-white rounded-lg text-sm disabled:opacity-40 hover:bg-[#5254cc]">
+              <Plus size={14} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function HabitsPage() {
   const [habits, setHabits] = useState<HabitWithLogs[]>([])
   const habitsRef = useRef<HabitWithLogs[]>([])
@@ -604,6 +748,9 @@ export default function HabitsPage() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [deleteHabitTarget, setDeleteHabitTarget] = useState<HabitWithLogs | null>(null)
   const [habitContextMenu, setHabitContextMenu] = useState<{ x: number; y: number; targetHabitId?: string } | null>(null)
+  const [categories, setCategories] = useState<HabitCategory[]>([])
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
+  const [showCategoryManager, setShowCategoryManager] = useState(false)
   const today = todayUTC()
 
   useEffect(() => {
@@ -634,7 +781,16 @@ export default function HabitsPage() {
     }
   }, [])
 
-  useEffect(() => { loadHabits() }, [loadHabits])
+  const loadCategories = useCallback(async () => {
+    try {
+      const data = await api<HabitCategory[]>('/api/habit-categories')
+      setCategories(data)
+    } catch {
+      // non-fatal — categories are optional
+    }
+  }, [])
+
+  useEffect(() => { loadHabits(); loadCategories() }, [loadHabits, loadCategories])
 
   async function setHabitCount(habitId: string, date: string, count: number) {
     const updateLogs = (logs: HabitLog[]) =>
@@ -665,7 +821,7 @@ export default function HabitsPage() {
     if (editingHabit) {
       const r = await api<{ habit: Habit }>(`/api/habits/${editingHabit.id}`, {
         method: 'PUT',
-        body: JSON.stringify({ ...data, tags: [] }),
+        body: JSON.stringify({ ...data, tags: [], category_id: data.category_id || null }),
       })
       setHabits(prev => prev.map(h => h.id === editingHabit.id ? { ...r.habit, logs: h.logs } : h))
       setDetailHabit(prev => prev?.id === editingHabit.id ? { ...r.habit, logs: prev.logs } : prev)
@@ -673,7 +829,7 @@ export default function HabitsPage() {
       const position = habits.length > 0 ? Math.max(...habits.map(h => h.position)) + 1000 : 1000
       const r = await api<{ habit: Habit }>('/api/habits', {
         method: 'POST',
-        body: JSON.stringify({ ...data, tags: [], position }),
+        body: JSON.stringify({ ...data, tags: [], position, category_id: data.category_id || null }),
       })
       setHabits(prev => [...prev, { ...r.habit, logs: [] }])
     }
@@ -726,14 +882,13 @@ export default function HabitsPage() {
     const [moved] = reordered.splice(fromIdx, 1)
     reordered.splice(toIdx, 0, moved)
 
-    const updates = reordered.map((h, i) => ({ id: h.id, position: (i + 1) * 1000 }))
     const updated = reordered.map((h, i) => ({ ...h, position: (i + 1) * 1000 }))
     setHabits(updated)
 
     try {
       await api('/api/habits/reorder', {
         method: 'PATCH',
-        body: JSON.stringify({ updates }),
+        body: JSON.stringify({ ids: reordered.map(h => h.id) }),
       })
     } catch {
       loadHabits()
@@ -750,12 +905,47 @@ export default function HabitsPage() {
     <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleHabitContextMenu}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0">
         <h1 className="text-base font-semibold text-gray-900 dark:text-zinc-50">Habitudes</h1>
-        <button onClick={() => { setEditingHabit(null); setFormOpen(true) }}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#6366f1] text-white rounded-lg text-sm hover:bg-[#5254cc] transition-colors">
-          <Plus size={14} />
-          Nouvelle
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setShowCategoryManager(true)}
+            title="Catégories"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+            <Tag size={14} />
+          </button>
+          <button onClick={() => { setEditingHabit(null); setFormOpen(true) }}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#6366f1] text-white rounded-lg text-sm hover:bg-[#5254cc] transition-colors">
+            <Plus size={14} />
+            Nouvelle
+          </button>
+        </div>
       </div>
+
+      {categories.length > 0 && (
+        <div className="flex gap-2 px-4 py-2 overflow-x-auto scrollbar-none border-b border-gray-100 dark:border-zinc-800 shrink-0">
+          <button
+            onClick={() => setSelectedCategoryId(null)}
+            className={`flex-none px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+              selectedCategoryId === null
+                ? 'bg-[#6366f1] text-white'
+                : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700'
+            }`}>
+            Toutes
+          </button>
+          {categories.map(cat => (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCategoryId(prev => prev === cat.id ? null : cat.id)}
+              className={`flex-none flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                selectedCategoryId === cat.id
+                  ? 'text-white'
+                  : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700'
+              }`}
+              style={selectedCategoryId === cat.id ? { backgroundColor: cat.color } : {}}>
+              <span className="w-1.5 h-1.5 rounded-full flex-none" style={{ backgroundColor: selectedCategoryId === cat.id ? 'rgba(255,255,255,0.7)' : cat.color }} />
+              {cat.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-50 text-red-600 text-sm p-3 mx-4 mt-3 rounded-lg">{error}</div>
@@ -769,13 +959,14 @@ export default function HabitsPage() {
         >
           <SortableContext items={habits.map(h => h.id)} strategy={verticalListSortingStrategy}>
             <ul className="flex flex-col gap-3 max-w-xl mx-auto">
-              {habits.map(habit => (
+              {habits.filter(h => selectedCategoryId === null || h.category_id === selectedCategoryId).map(habit => (
                 <SortableHabitCard
                   key={habit.id}
                   habit={habit}
                   today={today}
                   onSetCount={setHabitCount}
                   onCardClick={() => setDetailHabit(habit)}
+                  categoryColor={categories.find(c => c.id === habit.category_id)?.color}
                 />
               ))}
             </ul>
@@ -817,6 +1008,7 @@ export default function HabitsPage() {
           onSave={saveHabit}
           onClose={() => { setFormOpen(false); setEditingHabit(null) }}
           onDeleteRequest={editingHabit ? () => requestDeleteHabit(editingHabit) : undefined}
+          categories={categories}
         />
       )}
 
@@ -837,6 +1029,19 @@ export default function HabitsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {showCategoryManager && (
+        <CategoryManager
+          categories={categories}
+          onClose={() => setShowCategoryManager(false)}
+          onCreated={cat => setCategories(prev => [...prev, cat])}
+          onUpdated={cat => setCategories(prev => prev.map(c => c.id === cat.id ? cat : c))}
+          onDeleted={id => {
+            setCategories(prev => prev.filter(c => c.id !== id))
+            if (selectedCategoryId === id) setSelectedCategoryId(null)
+          }}
+        />
       )}
 
       {habitContextMenu && (

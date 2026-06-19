@@ -1,3 +1,11 @@
+export interface HabitCategory {
+  id: string
+  name: string
+  color: string
+  position: number
+  created_at: string
+}
+
 export interface Habit {
   id: string
   name: string
@@ -9,6 +17,7 @@ export interface Habit {
   position: number
   tags: string[]
   target_count: number
+  category_id?: string
   created_at: string
   archived_at?: string
 }
