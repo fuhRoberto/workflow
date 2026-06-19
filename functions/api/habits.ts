@@ -55,6 +55,7 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
       description?: string
       tags?: string[]
       target_count?: number
+      category_id?: string | null
     }
 
     if (!body.name?.trim()) return json({ error: 'name required' }, 400)
@@ -62,8 +63,8 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
       return json({ error: 'invalid frequency' }, 400)
 
     const row = await env.DB.prepare(
-      `INSERT INTO habits (name, frequency, custom_days, reminder_time, icon, description, tags, target_count)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO habits (name, frequency, custom_days, reminder_time, icon, description, tags, target_count, category_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING *`
     )
       .bind(
@@ -74,7 +75,8 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
         body.icon ?? null,
         body.description ?? null,
         JSON.stringify(body.tags ?? []),
-        body.target_count ?? 1
+        body.target_count ?? 1,
+        body.category_id ?? null
       )
       .first() as Record<string, unknown> | null
 
