@@ -935,7 +935,7 @@ export default function KanbanPage() {
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
-          <div className="flex flex-col md:flex-row gap-4 p-4 pb-24 md:pb-4 items-start min-h-full mx-auto max-w-screen-xl">
+          <div className="flex flex-col md:flex-row gap-4 p-4 pb-24 md:pb-4 items-start min-h-full mx-auto max-w-screen-xl md:justify-center">
             {COLUMNS.map(col => (
               <Column
                 key={col.id}
