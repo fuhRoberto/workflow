@@ -407,7 +407,7 @@ function TaskCard({
 
   return (
     <div data-task-id={task.id}
-      className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow min-w-[220px]
+      className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
         ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}`}>
       <div className="flex items-start gap-2">
         {dragHandleProps && (
@@ -596,7 +596,7 @@ function Column({
       </div>
 
       <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-        <div className={`flex flex-row overflow-x-auto md:flex-col gap-2 min-h-[60px] rounded-lg p-1.5 transition-colors
+        <div className={`flex flex-col gap-2 min-h-[60px] rounded-lg p-1.5 transition-colors
           ${isOver ? 'bg-[#6366f1]/5' : 'bg-gray-50/50 dark:bg-zinc-800/30'}`}>
           {tasks.map(t => (
             <SortableTaskCard
