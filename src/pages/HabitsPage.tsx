@@ -33,8 +33,6 @@ const CATEGORY_COLORS = [
   '#6b7280','#6366f1','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444','#8b5cf6',
 ]
 
-let habitsPageVisited = false
-
 const ICON_MAP: Record<string, LucideIcon> = {
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
   Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
@@ -400,7 +398,7 @@ function CategorySelectField({
         <ChevronDown size={12} className={`text-gray-400 ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-20 overflow-hidden">
+        <div className="dropdown-in absolute top-full left-0 right-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-20 overflow-hidden">
           <button
             type="button"
             onClick={() => { onChange(''); setOpen(false) }}
@@ -562,14 +560,13 @@ function HabitForm({
 }
 
 function SortableHabitCard({
-  habit, today, onSetCount, onCardClick, categoryColor, animate,
+  habit, today, onSetCount, onCardClick, categoryColor,
 }: {
   habit: HabitWithLogs
   today: string
   onSetCount: (habitId: string, date: string, count: number) => void
   onCardClick: () => void
   categoryColor?: string
-  animate?: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: habit.id,
@@ -584,9 +581,12 @@ function SortableHabitCard({
     : liveStreak(completed, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const desktop = isDesktop()
-  const mountedRef = useRef(false)
-  useEffect(() => { mountedRef.current = true }, [])
-  const countKey = mountedRef.current ? todayCount : 'init'
+  const [pop, setPop] = useState(false)
+  const firstCount = useRef(true)
+  useEffect(() => {
+    if (firstCount.current) { firstCount.current = false; return }
+    setPop(true)
+  }, [todayCount])
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -602,7 +602,7 @@ function SortableHabitCard({
       {...(desktop ? listeners : {})}
       onClick={onCardClick}
       data-habit-id={habit.id}
-      className={`${animate ? 'card-enter ' : ''}bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
     >
       <div className="flex items-center gap-3 mb-2">
         {!desktop && (
@@ -640,9 +640,12 @@ function SortableHabitCard({
                 className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
                 −
               </button>
-              <div key={countKey} className={`count-pop w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
-                done ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300'
-              }`}>
+              <div
+                className={`${pop ? 'count-pop ' : ''}w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
+                  done ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300'
+                }`}
+                onAnimationEnd={() => setPop(false)}
+              >
                 {todayCount}/{targetCount}
               </div>
               <button
@@ -851,8 +854,6 @@ export default function HabitsPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
   const [showCategoryManager, setShowCategoryManager] = useState(false)
   const today = todayUTC()
-  const firstVisit = !habitsPageVisited
-  useEffect(() => { habitsPageVisited = true }, [])
 
   useEffect(() => {
     if (!habitContextMenu) return
@@ -1068,7 +1069,6 @@ export default function HabitsPage() {
                   onSetCount={setHabitCount}
                   onCardClick={() => setDetailHabit(habit)}
                   categoryColor={categories.find(c => c.id === habit.category_id)?.color}
-                  animate={firstVisit}
                 />
               ))}
             </ul>
