@@ -25,8 +25,8 @@ const COLUMNS: { id: TaskColumn; label: string; color: string }[] = [
 ]
 
 const PRIORITY_COLORS: Record<TaskPriority, string> = {
-  low:    'bg-gray-100 dark:bg-zinc-700 text-gray-500 dark:text-zinc-400',
-  medium: 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400',
+  low:    'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400',
+  medium: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-600 dark:text-yellow-500',
   high:   'bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400',
 }
 
@@ -280,7 +280,7 @@ function TaskForm({
 
         <div className="flex flex-col gap-3">
           <input
-            autoFocus placeholder="Titre"
+            autoFocus={isDesktop()} placeholder="Titre"
             value={form.title}
             onChange={(e) => setForm(f => ({ ...f, title: e.target.value }))}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
@@ -421,7 +421,7 @@ function TaskCard({
           {task.description && (
             <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5 break-words">{task.description}</p>
           )}
-          <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+          <div className="flex items-center gap-1.5 mt-2 overflow-x-auto scrollbar-none flex-nowrap">
             <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${PRIORITY_COLORS[task.priority]}`}>
               {PRIORITY_LABELS[task.priority]}
             </span>
@@ -895,9 +895,9 @@ export default function KanbanPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleContextMenu}>
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0 flex-wrap gap-y-2">
-        <h1 className="text-base font-semibold mr-2 text-gray-900 dark:text-zinc-50">Kanban</h1>
-        <div className="flex items-center gap-1 text-xs flex-wrap">
+      <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2 px-4 py-2 md:py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0">
+        <h1 className="text-base font-semibold text-gray-900 dark:text-zinc-50 shrink-0">Kanban</h1>
+        <div className="flex items-center gap-1 text-xs overflow-x-auto scrollbar-none">
           {(['all', 'low', 'medium', 'high'] as const).map(p => (
             <button key={p} onClick={() => setPriorityFilter(p)}
               className={`px-2.5 py-1 rounded-full transition-colors

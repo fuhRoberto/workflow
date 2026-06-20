@@ -402,7 +402,7 @@ function HabitForm({
         </div>
 
         <div className="flex flex-col gap-3">
-          <input autoFocus placeholder="Nom de l'habitude"
+          <input autoFocus={isDesktop()} placeholder="Nom de l'habitude"
             value={form.name}
             onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             onKeyDown={e => e.key === 'Enter' && handleSave()}
@@ -617,9 +617,10 @@ function SortableHabitCard({
 }
 
 function CategoryManager({
-  categories, onClose, onCreated, onUpdated, onDeleted,
+  categories, habits, onClose, onCreated, onUpdated, onDeleted,
 }: {
   categories: HabitCategory[]
+  habits: HabitWithLogs[]
   onClose: () => void
   onCreated: (cat: HabitCategory) => void
   onUpdated: (cat: HabitCategory) => void
@@ -630,6 +631,7 @@ function CategoryManager({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [saving, setSaving] = useState(false)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   async function handleCreate() {
     if (!newName.trim()) return
@@ -656,8 +658,18 @@ function CategoryManager({
     setEditingId(null)
   }
 
+  async function requestDelete(id: string) {
+    const count = habits.filter(h => h.category_id === id).length
+    if (count >= 2) {
+      setConfirmDeleteId(id)
+    } else {
+      await handleDelete(id)
+    }
+  }
+
   async function handleDelete(id: string) {
     await api(`/api/habit-categories/${id}`, { method: 'DELETE' })
+    setConfirmDeleteId(null)
     onDeleted(id)
   }
 
@@ -692,12 +704,12 @@ function CategoryManager({
                 )}
                 <button
                   onClick={() => { setEditingId(cat.id); setEditName(cat.name) }}
-                  className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-opacity">
+                  className="md:opacity-0 md:group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-opacity">
                   <Edit2 size={12} />
                 </button>
                 <button
-                  onClick={() => handleDelete(cat.id)}
-                  className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-opacity">
+                  onClick={() => requestDelete(cat.id)}
+                  className="md:opacity-0 md:group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-opacity">
                   <Trash2 size={12} />
                 </button>
               </li>
@@ -733,6 +745,27 @@ function CategoryManager({
           </div>
         </div>
       </div>
+
+      {confirmDeleteId && (
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-10 rounded-xl">
+          <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 w-72 shadow-xl">
+            <h3 className="font-semibold text-sm text-gray-900 dark:text-zinc-50 mb-1">Supprimer la catégorie ?</h3>
+            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-4">
+              {habits.filter(h => h.category_id === confirmDeleteId).length} habitudes utilisent cette catégorie.
+            </p>
+            <div className="flex gap-2">
+              <button onClick={() => setConfirmDeleteId(null)}
+                className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-xs text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
+                Annuler
+              </button>
+              <button onClick={() => handleDelete(confirmDeleteId)}
+                className="flex-1 py-2 rounded-lg bg-red-500 text-white text-xs hover:bg-red-600">
+                Supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -1034,6 +1067,7 @@ export default function HabitsPage() {
       {showCategoryManager && (
         <CategoryManager
           categories={categories}
+          habits={habits}
           onClose={() => setShowCategoryManager(false)}
           onCreated={cat => setCategories(prev => [...prev, cat])}
           onUpdated={cat => setCategories(prev => prev.map(c => c.id === cat.id ? cat : c))}
