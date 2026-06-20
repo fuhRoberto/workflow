@@ -426,7 +426,7 @@ function TaskCard({
               {PRIORITY_LABELS[task.priority]}
             </span>
             {task.due_date && (
-              <span className={`text-[10px] px-1.5 py-0.5 rounded
+              <span className={`text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap
                 ${overdue ? 'bg-red-100 text-red-500' : 'bg-gray-100 dark:bg-zinc-700 text-gray-500 dark:text-zinc-400'}`}>
                 {task.due_date}
               </span>
