@@ -421,25 +421,6 @@ function TaskCard({
           {task.description && (
             <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5 break-words">{task.description}</p>
           )}
-          <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-            <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium whitespace-nowrap shrink-0 ${PRIORITY_COLORS[task.priority]}`}>
-              {PRIORITY_LABELS[task.priority]}
-            </span>
-            {task.due_date && (
-              <span className={`text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap shrink-0
-                ${overdue ? 'bg-red-100 text-red-500' : 'bg-gray-100 dark:bg-zinc-700 text-gray-500 dark:text-zinc-400'}`}>
-                {task.due_date}
-              </span>
-            )}
-            {task.tags.length > 0 && (
-              <span className="w-px h-3 bg-gray-200 dark:bg-zinc-700 mx-0.5 self-center shrink-0" />
-            )}
-            {task.tags.map(tag => (
-              <span key={tag} className={`text-[10px] px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${tagColor(tag)}`}>
-                {tag}
-              </span>
-            ))}
-          </div>
         </div>
         <div className="flex flex-col gap-0.5 shrink-0">
           <button
@@ -457,6 +438,25 @@ function TaskCard({
             <Clock size={11} />
           </button>
         </div>
+      </div>
+      <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+        <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium whitespace-nowrap shrink-0 ${PRIORITY_COLORS[task.priority]}`}>
+          {PRIORITY_LABELS[task.priority]}
+        </span>
+        {task.due_date && (
+          <span className={`text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap shrink-0
+            ${overdue ? 'bg-red-100 text-red-500' : 'bg-gray-100 dark:bg-zinc-700 text-gray-500 dark:text-zinc-400'}`}>
+            {task.due_date}
+          </span>
+        )}
+        {task.tags.length > 0 && (
+          <span className="w-px h-3 bg-gray-200 dark:bg-zinc-700 mx-0.5 self-center shrink-0" />
+        )}
+        {task.tags.map(tag => (
+          <span key={tag} className={`text-[10px] px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${tagColor(tag)}`}>
+            {tag}
+          </span>
+        ))}
       </div>
 
       {subtasks.length > 0 && (
@@ -579,7 +579,7 @@ function Column({
   })
 
   return (
-    <div className={`flex flex-col rounded-xl w-full md:min-w-[220px] md:w-[220px] md:shrink-0 transition-all
+    <div className={`flex flex-col rounded-xl w-full md:min-w-[260px] md:w-[260px] md:shrink-0 transition-all
       ${isOver ? 'ring-2 ring-[#6366f1]/30' : ''}`}
       ref={setNodeRef}
       data-column-id={col.id}>
