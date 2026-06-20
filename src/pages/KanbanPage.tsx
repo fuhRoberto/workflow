@@ -59,6 +59,8 @@ function isDesktop(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
 }
 
+let kanbanPageVisited = false
+
 function SelectField<T extends string>({
   label, value, options, onChange,
 }: {
@@ -387,7 +389,7 @@ function TaskForm({
 }
 
 function TaskCard({
-  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, isDragging = false, dragHandleProps,
+  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, isDragging = false, dragHandleProps, animate,
 }: {
   task: Task
   onEdit: (t: Task) => void
@@ -396,6 +398,7 @@ function TaskCard({
   onSubtaskAdd?: (parentId: string, title: string) => void
   isDragging?: boolean
   dragHandleProps?: React.HTMLAttributes<HTMLElement>
+  animate?: boolean
 }) {
   const [subtaskExpanded, setSubtaskExpanded] = useState(false)
   const [newSubtask, setNewSubtask] = useState('')
@@ -407,7 +410,7 @@ function TaskCard({
 
   return (
     <div data-task-id={task.id}
-      className={`card-enter bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
+      className={`${animate ? 'card-enter ' : ''}bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
         ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}`}>
       <div className="flex items-start gap-2">
         {dragHandleProps && (
@@ -528,13 +531,14 @@ function TaskCard({
 }
 
 function SortableTaskCard({
-  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd,
+  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, animate,
 }: {
   task: Task
   onEdit: (t: Task) => void
   onShowStats: (t: Task) => void
   onSubtaskToggle: (subtask: Task) => void
   onSubtaskAdd: (parentId: string, title: string) => void
+  animate?: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
@@ -557,13 +561,14 @@ function SortableTaskCard({
         onSubtaskToggle={onSubtaskToggle}
         onSubtaskAdd={onSubtaskAdd}
         dragHandleProps={desktop ? undefined : listeners}
+        animate={animate}
       />
     </div>
   )
 }
 
 function Column({
-  col, tasks, onAdd, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd,
+  col, tasks, onAdd, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, animate,
 }: {
   col: typeof COLUMNS[number]
   tasks: Task[]
@@ -572,6 +577,7 @@ function Column({
   onShowStats: (t: Task) => void
   onSubtaskToggle: (subtask: Task) => void
   onSubtaskAdd: (parentId: string, title: string) => void
+  animate?: boolean
 }) {
   const { setNodeRef, isOver } = useSortable({
     id: col.id,
@@ -606,6 +612,7 @@ function Column({
               onShowStats={onShowStats}
               onSubtaskToggle={onSubtaskToggle}
               onSubtaskAdd={onSubtaskAdd}
+              animate={animate}
             />
           ))}
         </div>
@@ -678,6 +685,8 @@ export default function KanbanPage() {
   const dragInitialColRef = useRef<TaskColumn | null>(null)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; targetTaskId?: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
+  const firstVisit = !kanbanPageVisited
+  useEffect(() => { kanbanPageVisited = true }, [])
   const [statsTask, setStatsTask] = useState<Task | null>(null)
 
   useEffect(() => { tasksRef.current = tasks }, [tasks])
@@ -952,6 +961,7 @@ export default function KanbanPage() {
                 onShowStats={(t) => setStatsTask(t)}
                 onSubtaskToggle={handleSubtaskToggle}
                 onSubtaskAdd={handleSubtaskAdd}
+                animate={firstVisit}
               />
             ))}
           </div>

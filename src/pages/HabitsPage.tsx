@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  Plus, Flame, Edit2, Trash2, GripVertical, X, Tag,
+  Plus, Flame, Edit2, Trash2, GripVertical, X, Tag, Check, ChevronDown,
   ChevronLeft, ChevronRight,
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
   Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
@@ -32,6 +32,8 @@ type HabitFormData = {
 const CATEGORY_COLORS = [
   '#6b7280','#6366f1','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444','#8b5cf6',
 ]
+
+let habitsPageVisited = false
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
@@ -363,6 +365,70 @@ function HabitDetailModal({
   )
 }
 
+function CategorySelectField({
+  value, categories, onChange,
+}: {
+  value: string
+  categories: HabitCategory[]
+  onChange: (v: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function handler(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
+
+  const current = categories.find(c => c.id === value)
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center gap-2 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100 outline-none hover:border-gray-300 dark:hover:border-zinc-600 transition-colors"
+      >
+        {current
+          ? <><span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: current.color }} />{current.name}</>
+          : <span className="text-gray-400 dark:text-zinc-500">Sans catégorie</span>
+        }
+        <ChevronDown size={12} className={`text-gray-400 ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-20 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => { onChange(''); setOpen(false) }}
+            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-zinc-700 flex items-center justify-between transition-colors
+              ${value === '' ? 'text-[#6366f1]' : 'text-gray-700 dark:text-zinc-200'}`}
+          >
+            Sans catégorie
+            {value === '' && <Check size={12} />}
+          </button>
+          {categories.map(c => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => { onChange(c.id); setOpen(false) }}
+              className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-zinc-700 flex items-center gap-2 transition-colors
+                ${c.id === value ? 'text-[#6366f1]' : 'text-gray-700 dark:text-zinc-200'}`}
+            >
+              <span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: c.color }} />
+              <span className="flex-1">{c.name}</span>
+              {c.id === value && <Check size={12} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function HabitForm({
   initial, onSave, onClose, onDeleteRequest, categories,
 }: {
@@ -416,15 +482,11 @@ function HabitForm({
           />
 
           {categories.length > 0 && (
-            <select
+            <CategorySelectField
               value={form.category_id}
-              onChange={e => setForm(f => ({ ...f, category_id: e.target.value }))}
-              className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100">
-              <option value="">Sans catégorie</option>
-              {categories.map(c => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+              categories={categories}
+              onChange={v => setForm(f => ({ ...f, category_id: v }))}
+            />
           )}
 
           <div>
@@ -500,13 +562,14 @@ function HabitForm({
 }
 
 function SortableHabitCard({
-  habit, today, onSetCount, onCardClick, categoryColor,
+  habit, today, onSetCount, onCardClick, categoryColor, animate,
 }: {
   habit: HabitWithLogs
   today: string
   onSetCount: (habitId: string, date: string, count: number) => void
   onCardClick: () => void
   categoryColor?: string
+  animate?: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: habit.id,
@@ -521,6 +584,9 @@ function SortableHabitCard({
     : liveStreak(completed, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const desktop = isDesktop()
+  const mountedRef = useRef(false)
+  useEffect(() => { mountedRef.current = true }, [])
+  const countKey = mountedRef.current ? todayCount : 'init'
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -536,7 +602,7 @@ function SortableHabitCard({
       {...(desktop ? listeners : {})}
       onClick={onCardClick}
       data-habit-id={habit.id}
-      className={`card-enter bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+      className={`${animate ? 'card-enter ' : ''}bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
     >
       <div className="flex items-center gap-3 mb-2">
         {!desktop && (
@@ -574,7 +640,7 @@ function SortableHabitCard({
                 className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
                 −
               </button>
-              <div key={todayCount} className={`count-pop w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
+              <div key={countKey} className={`count-pop w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
                 done ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300'
               }`}>
                 {todayCount}/{targetCount}
@@ -785,6 +851,8 @@ export default function HabitsPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
   const [showCategoryManager, setShowCategoryManager] = useState(false)
   const today = todayUTC()
+  const firstVisit = !habitsPageVisited
+  useEffect(() => { habitsPageVisited = true }, [])
 
   useEffect(() => {
     if (!habitContextMenu) return
@@ -1000,6 +1068,7 @@ export default function HabitsPage() {
                   onSetCount={setHabitCount}
                   onCardClick={() => setDetailHabit(habit)}
                   categoryColor={categories.find(c => c.id === habit.category_id)?.color}
+                  animate={firstVisit}
                 />
               ))}
             </ul>
