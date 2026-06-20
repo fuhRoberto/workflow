@@ -548,7 +548,7 @@ function SortableTaskCard({
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0 : 1 }}
       {...attributes}
       {...(desktop ? listeners : {})}
-      className="w-44 shrink-0 md:w-auto md:shrink"
+      className="w-full"
     >
       <TaskCard
         task={task}
