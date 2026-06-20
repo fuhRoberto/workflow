@@ -869,7 +869,12 @@ export default function KanbanPage() {
         newPosition = nextPosition(colTasks)
       } else {
         const overIdx = colTasks.findIndex(t => t.id === over.id)
-        newPosition = positionBetween(colTasks[overIdx - 1], colTasks[overIdx])
+        const overTask = freshTasks.find(t => t.id === over.id)
+        // Same-column drag: if active was above over, card goes after over (going down)
+        const goingDown = !movedColumn && overTask && draggedTask.position < overTask.position
+        newPosition = goingDown
+          ? positionBetween(colTasks[overIdx], colTasks[overIdx + 1])
+          : positionBetween(colTasks[overIdx - 1], colTasks[overIdx])
       }
     } else {
       newPosition = nextPosition(colTasks)
