@@ -536,7 +536,7 @@ function SortableHabitCard({
       {...(desktop ? listeners : {})}
       onClick={onCardClick}
       data-habit-id={habit.id}
-      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+      className={`card-enter bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
     >
       <div className="flex items-center gap-3 mb-2">
         {!desktop && (
@@ -574,7 +574,7 @@ function SortableHabitCard({
                 className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
                 −
               </button>
-              <div className={`w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
+              <div key={todayCount} className={`count-pop w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
                 done ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300'
               }`}>
                 {todayCount}/{targetCount}
