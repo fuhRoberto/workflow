@@ -174,7 +174,7 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-1 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl shadow-xl z-30 p-3 w-64">
+        <div className="dropdown-in absolute top-full left-0 mt-1 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl shadow-xl z-30 p-3 w-64">
           <div className="flex items-center justify-between mb-2">
             <button type="button" onClick={() => navigate(-1)}
               className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 dark:text-zinc-400 transition-colors">

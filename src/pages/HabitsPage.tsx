@@ -581,11 +581,11 @@ function SortableHabitCard({
     : liveStreak(completed, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const desktop = isDesktop()
-  const [pop, setPop] = useState(false)
+  const [animKey, setAnimKey] = useState(0)
   const firstCount = useRef(true)
   useEffect(() => {
     if (firstCount.current) { firstCount.current = false; return }
-    setPop(true)
+    setAnimKey(k => k + 1)
   }, [todayCount])
 
   const style = {
@@ -641,10 +641,10 @@ function SortableHabitCard({
                 −
               </button>
               <div
-                className={`${pop ? 'count-pop ' : ''}w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
+                key={animKey}
+                className={`${animKey > 0 ? 'count-pop ' : ''}w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
                   done ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300'
                 }`}
-                onAnimationEnd={() => setPop(false)}
               >
                 {todayCount}/{targetCount}
               </div>
