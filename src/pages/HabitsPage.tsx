@@ -76,8 +76,13 @@ function weekStart(dateStr: string): string {
 }
 
 function weeklyStreak(logs: HabitLog[], targetCount: number, today: string): number {
+  const weekTotals: Record<string, number> = {}
+  for (const l of logs) {
+    const ws = weekStart(l.date)
+    weekTotals[ws] = (weekTotals[ws] ?? 0) + l.count
+  }
   const completedWeeks = new Set(
-    logs.filter(l => l.count >= targetCount).map(l => weekStart(l.date))
+    Object.entries(weekTotals).filter(([, total]) => total >= targetCount).map(([ws]) => ws)
   )
   const d = new Date(today + 'T00:00:00Z')
   const dow = (d.getUTCDay() + 6) % 7
@@ -98,7 +103,8 @@ function liveStreak(completed: string[], today: string): number {
 
 function liveWeeklyStreak(logs: HabitLog[], targetCount: number, today: string): number {
   const curWeek = weekStart(today)
-  const hasCurrentWeek = logs.some(l => l.count >= targetCount && weekStart(l.date) === curWeek)
+  const curWeekTotal = logs.filter(l => weekStart(l.date) === curWeek).reduce((s, l) => s + l.count, 0)
+  const hasCurrentWeek = curWeekTotal >= targetCount
   if (hasCurrentWeek) return weeklyStreak(logs, targetCount, today)
   const prevWeek = new Date(curWeek + 'T00:00:00Z')
   prevWeek.setUTCDate(prevWeek.getUTCDate() - 7)
@@ -110,8 +116,13 @@ function yearCompletionRate(logs: HabitLog[], targetCount: number, today: string
     const end = new Date(today + 'T00:00:00Z')
     const endDow = (end.getUTCDay() + 6) % 7
     end.setUTCDate(end.getUTCDate() - endDow)
+    const weekTotals: Record<string, number> = {}
+    for (const l of logs) {
+      const ws = weekStart(l.date)
+      weekTotals[ws] = (weekTotals[ws] ?? 0) + l.count
+    }
     const completedWeeks = new Set(
-      logs.filter(l => l.count >= targetCount).map(l => weekStart(l.date))
+      Object.entries(weekTotals).filter(([, total]) => total >= targetCount).map(([ws]) => ws)
     )
     let done = 0
     const cur = new Date(end)
@@ -193,12 +204,17 @@ function WeekGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount:
   const endDow = (end.getUTCDay() + 6) % 7
   end.setUTCDate(end.getUTCDate() - endDow)
 
+  const weekTotals: Record<string, number> = {}
+  for (const l of logs) {
+    const ws = weekStart(l.date)
+    weekTotals[ws] = (weekTotals[ws] ?? 0) + l.count
+  }
   const weeks: { ws: string; completed: boolean }[] = []
   for (let i = 51; i >= 0; i--) {
     const d = new Date(end)
     d.setUTCDate(d.getUTCDate() - i * 7)
     const ws = d.toISOString().slice(0, 10)
-    const completed = logs.some(l => l.count >= targetCount && weekStart(l.date) === ws)
+    const completed = (weekTotals[ws] ?? 0) >= targetCount
     weeks.push({ ws, completed })
   }
 
@@ -362,11 +378,11 @@ function HabitDetailModal({
                 {habit.frequency === 'daily' ? 'Quotidien' : 'Hebdomadaire'}
               </span>
               {targetCount > 1 && (
-                <span className="text-xs text-gray-400 dark:text-zinc-500">· {targetCount}×/jour</span>
+                <span className="text-xs text-gray-400 dark:text-zinc-500">· {targetCount}×/{habit.frequency === 'weekly' ? 'sem.' : 'jour'}</span>
               )}
               {streak > 0 && (
                 <span className="flex items-center gap-0.5 text-xs text-orange-500 font-medium">
-                  <Flame size={11} />{streak}j
+                  <Flame size={11} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
                 </span>
               )}
             </div>
@@ -561,7 +577,7 @@ function HabitForm({
               </div>
             </div>
             <div>
-              <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">Objectif / jour</p>
+              <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">{form.frequency === 'weekly' ? 'Objectif / sem.' : 'Objectif / jour'}</p>
               <div className="flex items-center gap-2 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-1.5">
                 <button type="button"
                   onClick={() => setForm(f => ({ ...f, target_count: Math.max(1, f.target_count - 1) }))}
@@ -664,7 +680,7 @@ function SortableHabitCard({
           </div>
           {streak > 0 && (
             <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
-              <Flame size={10} />{streak}j
+              <Flame size={10} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
             </p>
           )}
         </div>
@@ -1142,6 +1158,15 @@ export default function HabitsPage() {
 
   const activeHabit = activeId ? habits.find(h => h.id === activeId) : null
 
+  const displayedHabits = habits
+    .filter(h => selectedCategoryId === null || h.category_id === selectedCategoryId)
+    .sort((a, b) => {
+      if (!a.category_id && !b.category_id) return a.name.localeCompare(b.name, 'fr')
+      if (a.category_id && !b.category_id) return -1
+      if (!a.category_id && b.category_id) return 1
+      return a.position - b.position
+    })
+
   if (loading) return (
     <div className="flex items-center justify-center h-64 text-sm text-gray-400">Chargement…</div>
   )
@@ -1202,9 +1227,9 @@ export default function HabitsPage() {
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
-          <SortableContext items={habits.map(h => h.id)} strategy={verticalListSortingStrategy}>
+          <SortableContext items={displayedHabits.map(h => h.id)} strategy={verticalListSortingStrategy}>
             <ul className="flex flex-col gap-3 max-w-xl mx-auto">
-              {habits.filter(h => selectedCategoryId === null || h.category_id === selectedCategoryId).map(habit => (
+              {displayedHabits.map(habit => (
                 <SortableHabitCard
                   key={habit.id}
                   habit={habit}

@@ -119,6 +119,8 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
     return { year: d.getFullYear(), month: d.getMonth() }
   })
   const ref = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [panelStyle, setPanelStyle] = useState<{ top: number; left: number; width: number } | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -128,6 +130,14 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [open])
+
+  function handleToggle() {
+    if (!open) {
+      const rect = triggerRef.current?.getBoundingClientRect()
+      if (rect) setPanelStyle({ top: rect.bottom + 4, left: rect.left, width: rect.width })
+    }
+    setOpen(o => !o)
+  }
 
   const { year, month } = view
   const daysInMonth = new Date(year, month + 1, 0).getDate()
@@ -156,8 +166,9 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
   return (
     <div ref={ref} className="relative">
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen(o => !o)}
+        onClick={handleToggle}
         className="w-full flex items-center justify-between border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 outline-none hover:border-gray-300 dark:hover:border-zinc-600 transition-colors"
       >
         <span className={value ? 'text-gray-900 dark:text-zinc-100' : 'text-gray-400 dark:text-zinc-500'}>
@@ -173,8 +184,8 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
         )}
       </button>
 
-      {open && (
-        <div className="dropdown-in absolute top-full left-0 mt-1 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl shadow-xl z-30 p-3 w-64">
+      {open && panelStyle && (
+        <div className="dropdown-in fixed bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl shadow-xl z-[200] p-3" style={panelStyle}>
           <div className="flex items-center justify-between mb-2">
             <button type="button" onClick={() => navigate(-1)}
               className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 dark:text-zinc-400 transition-colors">
@@ -902,10 +913,10 @@ export default function KanbanPage() {
     <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleContextMenu}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0">
         <h1 className="text-base font-semibold text-gray-900 dark:text-zinc-50 shrink-0">Kanban</h1>
-        <div className="flex items-center gap-1 text-xs">
+        <div className="flex items-center gap-1 text-sm">
           {(['all', 'low', 'medium', 'high'] as const).map(p => (
             <button key={p} onClick={() => setPriorityFilter(p)}
-              className={`px-2.5 py-1 rounded-full transition-colors
+              className={`px-2.5 py-1.5 rounded-full transition-colors
                 ${priorityFilter === p
                   ? 'bg-[#6366f1] text-white'
                   : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700'}`}>
