@@ -77,7 +77,7 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 
 .modal-overlay  { animation: modal-overlay-in 0.2s ease-out both; }
-.modal-sheet    { animation: modal-sheet-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.modal-sheet    { animation: modal-sheet-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 .modal-centered { animation: modal-scale-in 0.2s ease-out both; }
 .context-menu-in {
   animation: menu-scale-in 0.12s ease-out both;
@@ -85,7 +85,7 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 
 @media (min-width: 768px) {
-  .modal-sheet { animation: modal-scale-in 0.2s ease-out both; }
+  .modal-sheet { animation: modal-scale-in 0.2s ease-out backwards; }
 }
 
 @keyframes count-pop-in {
