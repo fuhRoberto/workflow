@@ -1087,7 +1087,7 @@ export default function HabitsPage() {
       setHabits(prev => prev.map(h => h.id === editingHabit.id ? { ...r.habit, logs: h.logs } : h))
       setDetailHabit(prev => prev?.id === editingHabit.id ? { ...r.habit, logs: prev.logs } : prev)
     } else {
-      const position = habits.length > 0 ? Math.max(...habits.map(h => h.position)) + 1000 : 1000
+      const position = habits.length > 0 ? Math.min(...habits.map(h => h.position)) - 1000 : 0
       const r = await api<{ habit: Habit }>('/api/habits', {
         method: 'POST',
         body: JSON.stringify({ ...data, tags: [], position, category_id: data.category_id || null }),
@@ -1160,12 +1160,7 @@ export default function HabitsPage() {
 
   const displayedHabits = habits
     .filter(h => selectedCategoryId === null || h.category_id === selectedCategoryId)
-    .sort((a, b) => {
-      if (!a.category_id && !b.category_id) return a.name.localeCompare(b.name, 'fr')
-      if (a.category_id && !b.category_id) return -1
-      if (!a.category_id && b.category_id) return 1
-      return a.position - b.position
-    })
+    .sort((a, b) => a.position - b.position)
 
   if (loading) return (
     <div className="flex items-center justify-center h-64 text-sm text-gray-400">Chargement…</div>
