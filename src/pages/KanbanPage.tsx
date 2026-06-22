@@ -266,9 +266,9 @@ function TaskForm({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-50 p-4 modal-overlay"
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-50 modal-overlay"
       onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
+      <div className="bg-white dark:bg-zinc-900 rounded-t-2xl md:rounded-2xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
             {initial?.id ? 'Modifier la tâche' : 'Nouvelle tâche'}

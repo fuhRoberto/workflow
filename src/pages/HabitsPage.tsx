@@ -188,6 +188,42 @@ function YearGrid({ logs, targetCount, today, weeks = 53 }: { logs: HabitLog[]; 
   )
 }
 
+function WeekGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount: number; today: string }) {
+  const end = new Date(today + 'T00:00:00Z')
+  const endDow = (end.getUTCDay() + 6) % 7
+  end.setUTCDate(end.getUTCDate() - endDow)
+
+  const weeks: { ws: string; completed: boolean }[] = []
+  for (let i = 51; i >= 0; i--) {
+    const d = new Date(end)
+    d.setUTCDate(d.getUTCDate() - i * 7)
+    const ws = d.toISOString().slice(0, 10)
+    const completed = logs.some(l => l.count >= targetCount && weekStart(l.date) === ws)
+    weeks.push({ ws, completed })
+  }
+
+  return (
+    <div className="w-full">
+      <div style={{
+        display: 'grid',
+        gridTemplateRows: 'repeat(4, 1fr)',
+        gridAutoColumns: '1fr',
+        gridAutoFlow: 'column',
+        aspectRatio: '13 / 4',
+        gap: '2px',
+      }}>
+        {weeks.map(({ ws, completed }) => (
+          <div
+            key={ws}
+            title={ws}
+            className={`rounded-[2px] ${completed ? 'bg-[#6366f1]' : 'bg-gray-100 dark:bg-zinc-700'}`}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function HabitCalendar({
   habit, today, onSetCount,
 }: {
@@ -348,14 +384,17 @@ function HabitDetailModal({
         </div>
 
         <div className="px-5 pb-3">
-          <YearGrid logs={habit.logs} targetCount={targetCount} today={today} />
+          {habit.frequency === 'weekly'
+            ? <WeekGrid logs={habit.logs} targetCount={targetCount} today={today} />
+            : <YearGrid logs={habit.logs} targetCount={targetCount} today={today} />
+          }
         </div>
 
         <HabitCalendar habit={habit} today={today} onSetCount={onSetCount} />
 
         <div className="flex justify-end px-5 pb-4">
           <span className="text-xs text-gray-400 dark:text-zinc-500">
-            365j : {yearCompletionRate(habit.logs, targetCount, today, habit.frequency ?? 'daily')}%
+            {habit.frequency === 'weekly' ? '52 sem' : '365j'} : {yearCompletionRate(habit.logs, targetCount, today, habit.frequency ?? 'daily')}%
           </span>
         </div>
       </div>
@@ -453,9 +492,9 @@ function HabitForm({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-[60] p-4 modal-overlay"
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-[60] modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
+      <div className="bg-white dark:bg-zinc-900 rounded-t-2xl md:rounded-2xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
             {initial ? "Modifier l'habitude" : 'Nouvelle habitude'}
@@ -685,8 +724,85 @@ function SortableHabitCard({
   )
 }
 
+function SortableCategoryItem({
+  cat, editingId, editName, editColor,
+  onStartEdit, onChangeName, onChangeColor, onKeyDown, onBlur, onRequestDelete,
+}: {
+  cat: HabitCategory
+  editingId: string | null
+  editName: string
+  editColor: string
+  onStartEdit: (id: string, name: string, color: string) => void
+  onChangeName: (name: string) => void
+  onChangeColor: (color: string) => void
+  onKeyDown: (e: React.KeyboardEvent, id: string) => void
+  onBlur: (id: string) => void
+  onRequestDelete: (id: string) => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cat.id })
+  const isEditing = editingId === cat.id
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
+      className="flex items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 group"
+    >
+      <button
+        {...attributes}
+        {...listeners}
+        className="mt-0.5 text-gray-300 dark:text-zinc-600 hover:text-gray-400 cursor-grab active:cursor-grabbing touch-none shrink-0">
+        <GripVertical size={14} />
+      </button>
+      <span
+        className="w-3 h-3 rounded-full flex-none mt-1"
+        style={{ backgroundColor: isEditing ? (editColor || cat.color) : cat.color }}
+      />
+      <div className="flex-1 min-w-0">
+        {isEditing ? (
+          <>
+            <input
+              autoFocus
+              value={editName}
+              onChange={e => onChangeName(e.target.value)}
+              onKeyDown={e => onKeyDown(e, cat.id)}
+              onBlur={() => onBlur(cat.id)}
+              className="w-full text-sm bg-transparent outline-none border-b border-[#6366f1] text-gray-900 dark:text-zinc-100"
+            />
+            <div className="flex gap-1.5 mt-1.5 flex-wrap">
+              {CATEGORY_COLORS.map(color => (
+                <button key={color} type="button"
+                  onMouseDown={e => e.preventDefault()}
+                  onClick={() => onChangeColor(color)}
+                  className={`w-4 h-4 rounded-full flex-none transition-transform ${editColor === color ? 'scale-125 ring-2 ring-offset-1 ring-gray-400' : ''}`}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+          </>
+        ) : (
+          <span className="text-sm text-gray-800 dark:text-zinc-100">{cat.name}</span>
+        )}
+      </div>
+      {!isEditing && (
+        <>
+          <button
+            onClick={() => onStartEdit(cat.id, cat.name, cat.color)}
+            className="md:opacity-0 md:group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-opacity">
+            <Edit2 size={12} />
+          </button>
+          <button
+            onClick={() => onRequestDelete(cat.id)}
+            className="md:opacity-0 md:group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-opacity">
+            <Trash2 size={12} />
+          </button>
+        </>
+      )}
+    </li>
+  )
+}
+
 function CategoryManager({
-  categories, habits, onClose, onCreated, onUpdated, onDeleted,
+  categories, habits, onClose, onCreated, onUpdated, onDeleted, onReordered,
 }: {
   categories: HabitCategory[]
   habits: HabitWithLogs[]
@@ -694,13 +810,20 @@ function CategoryManager({
   onCreated: (cat: HabitCategory) => void
   onUpdated: (cat: HabitCategory) => void
   onDeleted: (id: string) => void
+  onReordered: (cats: HabitCategory[]) => void
 }) {
   const [newName, setNewName] = useState('')
   const [newColor, setNewColor] = useState(CATEGORY_COLORS[1])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
+  const [editColor, setEditColor] = useState('')
   const [saving, setSaving] = useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [localCats, setLocalCats] = useState<HabitCategory[]>(categories)
+  const catSensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+  )
 
   async function handleCreate() {
     if (!newName.trim()) return
@@ -711,6 +834,7 @@ function CategoryManager({
         body: JSON.stringify({ name: newName.trim(), color: newColor }),
       })
       onCreated(cat)
+      setLocalCats(prev => [...prev, cat])
       setNewName('')
     } finally {
       setSaving(false)
@@ -721,10 +845,12 @@ function CategoryManager({
     if (!editName.trim()) return
     const cat = await api<HabitCategory>(`/api/habit-categories/${id}`, {
       method: 'PUT',
-      body: JSON.stringify({ name: editName.trim() }),
+      body: JSON.stringify({ name: editName.trim(), color: editColor || undefined }),
     })
     onUpdated(cat)
+    setLocalCats(prev => prev.map(c => c.id === id ? cat : c))
     setEditingId(null)
+    setEditColor('')
   }
 
   async function requestDelete(id: string) {
@@ -739,7 +865,29 @@ function CategoryManager({
   async function handleDelete(id: string) {
     await api(`/api/habit-categories/${id}`, { method: 'DELETE' })
     setConfirmDeleteId(null)
+    setLocalCats(prev => prev.filter(c => c.id !== id))
     onDeleted(id)
+  }
+
+  async function handleCatDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const fromIdx = localCats.findIndex(c => c.id === active.id)
+    const toIdx = localCats.findIndex(c => c.id === over.id)
+    if (fromIdx === -1 || toIdx === -1) return
+    const reordered = [...localCats]
+    const [moved] = reordered.splice(fromIdx, 1)
+    reordered.splice(toIdx, 0, moved)
+    setLocalCats(reordered)
+    onReordered(reordered)
+    try {
+      await api('/api/habit-categories/reorder', {
+        method: 'PATCH',
+        body: JSON.stringify({ ids: reordered.map(c => c.id) }),
+      })
+    } catch {
+      setLocalCats(categories)
+    }
   }
 
   return (
@@ -752,38 +900,33 @@ function CategoryManager({
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {categories.length === 0 && (
+          {localCats.length === 0 && (
             <p className="text-sm text-gray-400 dark:text-zinc-500 text-center py-4">Aucune catégorie</p>
           )}
-          <ul className="flex flex-col gap-1 mb-4">
-            {categories.map(cat => (
-              <li key={cat.id} className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 group">
-                <span className="w-3 h-3 rounded-full flex-none" style={{ backgroundColor: cat.color }} />
-                {editingId === cat.id ? (
-                  <input
-                    autoFocus
-                    value={editName}
-                    onChange={e => setEditName(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') handleUpdate(cat.id); if (e.key === 'Escape') setEditingId(null) }}
-                    onBlur={() => handleUpdate(cat.id)}
-                    className="flex-1 text-sm bg-transparent outline-none border-b border-[#6366f1] text-gray-900 dark:text-zinc-100"
+          <DndContext sensors={catSensors} onDragEnd={handleCatDragEnd}>
+            <SortableContext items={localCats.map(c => c.id)} strategy={verticalListSortingStrategy}>
+              <ul className="flex flex-col gap-1 mb-4">
+                {localCats.map(cat => (
+                  <SortableCategoryItem
+                    key={cat.id}
+                    cat={cat}
+                    editingId={editingId}
+                    editName={editName}
+                    editColor={editColor}
+                    onStartEdit={(id, name, color) => { setEditingId(id); setEditName(name); setEditColor(color) }}
+                    onChangeName={setEditName}
+                    onChangeColor={setEditColor}
+                    onKeyDown={(e, id) => {
+                      if (e.key === 'Enter') handleUpdate(id)
+                      if (e.key === 'Escape') { setEditingId(null); setEditColor('') }
+                    }}
+                    onBlur={id => handleUpdate(id)}
+                    onRequestDelete={requestDelete}
                   />
-                ) : (
-                  <span className="flex-1 text-sm text-gray-800 dark:text-zinc-100">{cat.name}</span>
-                )}
-                <button
-                  onClick={() => { setEditingId(cat.id); setEditName(cat.name) }}
-                  className="md:opacity-0 md:group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-opacity">
-                  <Edit2 size={12} />
-                </button>
-                <button
-                  onClick={() => requestDelete(cat.id)}
-                  className="md:opacity-0 md:group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-opacity">
-                  <Trash2 size={12} />
-                </button>
-              </li>
-            ))}
-          </ul>
+                ))}
+              </ul>
+            </SortableContext>
+          </DndContext>
         </div>
 
         <div className="border-t border-gray-100 dark:border-zinc-800 pt-4">
@@ -1140,6 +1283,7 @@ export default function HabitsPage() {
           onClose={() => setShowCategoryManager(false)}
           onCreated={cat => setCategories(prev => [...prev, cat])}
           onUpdated={cat => setCategories(prev => prev.map(c => c.id === cat.id ? cat : c))}
+          onReordered={cats => setCategories(cats)}
           onDeleted={id => {
             setCategories(prev => prev.filter(c => c.id !== id))
             if (selectedCategoryId === id) setSelectedCategoryId(null)
