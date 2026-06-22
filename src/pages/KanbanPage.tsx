@@ -120,7 +120,7 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
   })
   const ref = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const [panelStyle, setPanelStyle] = useState<{ top: number; left: number; width: number } | null>(null)
+  const [panelStyle, setPanelStyle] = useState<{ bottom: number; left: number; width: number } | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -134,7 +134,7 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
   function handleToggle() {
     if (!open) {
       const rect = triggerRef.current?.getBoundingClientRect()
-      if (rect) setPanelStyle({ top: rect.bottom + 4, left: rect.left, width: rect.width })
+      if (rect) setPanelStyle({ bottom: window.innerHeight - rect.top + 4, left: rect.left, width: rect.width })
     }
     setOpen(o => !o)
   }
