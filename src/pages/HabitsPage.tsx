@@ -638,6 +638,7 @@ function SortableHabitCard({
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const desktop = isDesktop()
   const [animKey, setAnimKey] = useState(0)
+  const [showWeekGrid, setShowWeekGrid] = useState(false)
   const firstCount = useRef(true)
   useEffect(() => {
     if (firstCount.current) { firstCount.current = false; return }
@@ -687,7 +688,26 @@ function SortableHabitCard({
         </div>
 
         <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-          {targetCount > 1 && habit.frequency !== 'weekly' ? (
+          {habit.frequency === 'weekly' ? (
+            <button
+              onPointerDown={e => e.stopPropagation()}
+              onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, 1) }}
+              disabled={todayCount >= 1}
+              className={`h-8 px-2.5 rounded-xl text-xs font-medium flex items-center gap-1 transition-colors ${
+                done
+                  ? 'bg-[#6366f1] text-white'
+                  : todayCount >= 1
+                    ? 'bg-gray-200 dark:bg-zinc-700 text-gray-400 dark:text-zinc-500 cursor-not-allowed opacity-60'
+                    : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
+              }`}>
+              {done && (
+                <svg viewBox="0 0 10 8" className="w-2.5 h-2.5">
+                  <path d="M1 4l3 3 5-6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+              {curWeekTotal}/{targetCount}
+            </button>
+          ) : targetCount > 1 ? (
             <div className="flex items-center gap-1">
               <button
                 onPointerDown={e => e.stopPropagation()}
@@ -731,7 +751,19 @@ function SortableHabitCard({
 
       <div className="mt-2">
         {habit.frequency === 'weekly' ? (
-          <WeekGrid logs={habit.logs} targetCount={targetCount} today={today} />
+          <div onClick={e => { e.stopPropagation(); setShowWeekGrid(v => !v) }} className="cursor-pointer">
+            {showWeekGrid
+              ? <WeekGrid logs={habit.logs} targetCount={targetCount} today={today} />
+              : <>
+                  <div className="sm:hidden">
+                    <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
+                  </div>
+                  <div className="hidden sm:block">
+                    <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={53} />
+                  </div>
+                </>
+            }
+          </div>
         ) : (
           <>
             <div className="sm:hidden">
