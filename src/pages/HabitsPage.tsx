@@ -565,7 +565,7 @@ function HabitForm({
                 {(['daily', 'weekly'] as const).map(f => (
                   <button key={f} type="button"
                     onClick={() => setForm(fd => ({ ...fd, frequency: f }))}
-                    className={`flex-1 py-1.5 text-xs transition-colors ${
+                    className={`flex-1 py-1.5 text-[10px] transition-colors ${
                       form.frequency === f
                         ? 'bg-[#6366f1] text-white'
                         : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800'
