@@ -79,7 +79,7 @@ function weeklyStreak(logs: HabitLog[], targetCount: number, today: string): num
   const weekTotals: Record<string, number> = {}
   for (const l of logs) {
     const ws = weekStart(l.date)
-    weekTotals[ws] = (weekTotals[ws] ?? 0) + l.count
+    weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
   }
   const completedWeeks = new Set(
     Object.entries(weekTotals).filter(([, total]) => total >= targetCount).map(([ws]) => ws)
@@ -103,7 +103,7 @@ function liveStreak(completed: string[], today: string): number {
 
 function liveWeeklyStreak(logs: HabitLog[], targetCount: number, today: string): number {
   const curWeek = weekStart(today)
-  const curWeekTotal = logs.filter(l => weekStart(l.date) === curWeek).reduce((s, l) => s + l.count, 0)
+  const curWeekTotal = logs.filter(l => weekStart(l.date) === curWeek).length
   const hasCurrentWeek = curWeekTotal >= targetCount
   if (hasCurrentWeek) return weeklyStreak(logs, targetCount, today)
   const prevWeek = new Date(curWeek + 'T00:00:00Z')
@@ -119,7 +119,7 @@ function yearCompletionRate(logs: HabitLog[], targetCount: number, today: string
     const weekTotals: Record<string, number> = {}
     for (const l of logs) {
       const ws = weekStart(l.date)
-      weekTotals[ws] = (weekTotals[ws] ?? 0) + l.count
+      weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
     }
     const completedWeeks = new Set(
       Object.entries(weekTotals).filter(([, total]) => total >= targetCount).map(([ws]) => ws)
@@ -207,7 +207,7 @@ function WeekGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount:
   const weekTotals: Record<string, number> = {}
   for (const l of logs) {
     const ws = weekStart(l.date)
-    weekTotals[ws] = (weekTotals[ws] ?? 0) + l.count
+    weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
   }
   const weeks: { ws: string; completed: boolean }[] = []
   for (let i = 51; i >= 0; i--) {
@@ -267,7 +267,7 @@ function HabitCalendar({
   function handleDayClick(ds: string) {
     if (ds > today) return
     const cur = getLogCount(habit.logs, ds)
-    if (targetCount === 1) {
+    if (targetCount === 1 || habit.frequency === 'weekly') {
       onSetCount(ds, cur >= 1 ? 0 : 1)
     } else {
       onSetCount(ds, cur >= targetCount ? 0 : cur + 1)
