@@ -306,7 +306,7 @@ function HabitCalendar({
         {cells.map((ds, i) => {
           if (ds === null) return <div key={i} />
           const count = getLogCount(habit.logs, ds)
-          const done = count >= targetCount
+          const done = habit.frequency === 'weekly' ? count >= 1 : count >= targetCount
           const isPast = ds < today
           const isFuture = ds > today
           const isToday = ds === today
@@ -629,7 +629,7 @@ function SortableHabitCard({
   })
   const targetCount = habit.target_count ?? 1
   const todayCount = getLogCount(habit.logs, today)
-  const done = todayCount >= targetCount
+  const done = habit.frequency === 'weekly' ? todayCount >= 1 : todayCount >= targetCount
   const completed = datesCompleted(habit.logs, targetCount)
   const streak = habit.frequency === 'weekly'
     ? liveWeeklyStreak(habit.logs, targetCount, today)
