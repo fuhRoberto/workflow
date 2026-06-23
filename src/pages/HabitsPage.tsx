@@ -638,7 +638,6 @@ function SortableHabitCard({
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
   const desktop = isDesktop()
   const [animKey, setAnimKey] = useState(0)
-  const [showWeekGrid, setShowWeekGrid] = useState(false)
   const firstCount = useRef(true)
   useEffect(() => {
     if (firstCount.current) { firstCount.current = false; return }
@@ -750,30 +749,14 @@ function SortableHabitCard({
       </div>
 
       <div className="mt-2">
-        {habit.frequency === 'weekly' ? (
-          <div onClick={e => { e.stopPropagation(); setShowWeekGrid(v => !v) }} className="cursor-pointer">
-            {showWeekGrid
-              ? <WeekGrid logs={habit.logs} targetCount={targetCount} today={today} />
-              : <>
-                  <div className="sm:hidden">
-                    <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
-                  </div>
-                  <div className="hidden sm:block">
-                    <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={53} />
-                  </div>
-                </>
-            }
+        <>
+          <div className="sm:hidden">
+            <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
           </div>
-        ) : (
-          <>
-            <div className="sm:hidden">
-              <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
-            </div>
-            <div className="hidden sm:block">
-              <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={53} />
-            </div>
-          </>
-        )}
+          <div className="hidden sm:block">
+            <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={53} />
+          </div>
+        </>
       </div>
     </li>
   )
