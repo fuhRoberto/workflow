@@ -1,74 +1,93 @@
 # Workflow
 
-Personal productivity app — habit tracker, Kanban board, and notes. Built for personal use, deployed on Cloudflare Pages.
+Personal productivity app — habit tracker and Kanban board. Built for personal use, deployed on Cloudflare Pages.
 
 ## Features
 
-**Habitudes**
-- Daily/weekly habit tracking with live streaks (flame icon persists until a day is actually missed)
-- YearGrid heatmap — 26 weeks on mobile, 53 weeks (full year) on desktop
-- Lucide icon picker per habit (20 presets)
-- Description, target count, frequency, position, and tags per habit
-- Global stats recap: today's completion rate, 30-day average, best streak, all-time record
-- Calendar month view with day-by-day completion toggle
-- Drag-and-drop reorder
-- Right-click context menu (new / edit / delete)
-- Delete confirmation modal
+### Habitudes
 
-**Tâches (Kanban)**
-- 5 fixed columns: Idée → À faire → En cours → Fait → Archivé
-- Full-card drag-and-drop across columns (TouchSensor + PointerSensor)
-- Tags: chip input, colored badges, toolbar filter
-- Priority levels (Basse / Moyenne / Haute) with color coding
-- Subtasks: add in form + inline quick-add per card, checkbox toggle
-- Due date with overdue highlight
-- Time-per-column stats modal
-- Right-click context menu (new task / edit)
-- Delete confirmation modal
+**Suivi quotidien / hebdomadaire**
+- Fréquence quotidienne ou hebdomadaire par habitude
+- Objectif quotidien : N fois par jour (compteur +/−, shading progressif sur la grille)
+- Objectif hebdomadaire : N jours distincts par semaine (max 7) — compteur +/− figé après le log du jour, réactivé le lendemain
+- Streak en jours (`j`) ou semaines (`s`) selon la fréquence, avec logique live (la semaine/journée en cours compte même si pas encore terminée)
 
-**Notes**
-- Full CRUD, sidebar tag filter
+**Visualisation**
+- YearGrid heatmap — 26 sem. mobile, 53 sem. desktop ; shading progressif pour les habitudes multi-count, couleur pleine binaire pour les hebdomadaires
+- WeekGrid (52 cellules par semaine, shading progressif) — affiché dans le modal détail pour les habitudes hebdomadaires
+- Calendrier mensuel : log manuel par jour (toggle ou compteur), navigation mois par mois
+- Taux de complétion annuel (%)
 
-**UI / General**
-- Dark mode (persisted in localStorage)
-- Modal animations: slide-up on mobile, scale-in on desktop, backdrop blur
-- Context menu fade-in animation
-- `prefers-reduced-motion` respected
-- PWA-ready: anthracite app icon, standalone display
-- iOS no-zoom on inputs
+**Stats globales**
+- Taux de complétion du jour, moyenne 30 jours, meilleure streak, record all-time
+
+**Organisation**
+- Catégories avec couleur personnalisée et réordonnage drag-and-drop
+- Icône Lucide par habitude (20 presets)
+- Description libre, tags
+- Drag-and-drop pour réordonner les habitudes ; nouvelle habitude → haut de liste
+- Clic carte → modal détail (WeekGrid + calendrier + stats)
+
+**Interactions**
+- Clic droit → menu contextuel (nouvelle habitude / modifier / supprimer)
+- Modal confirmation avant suppression
+- Optimistic UI sur les toggles, rollback sur erreur
+
+---
+
+### Kanban
+
+**5 colonnes fixes** : Idée → À faire → En cours → Fait → Archivé
+
+**Tâches**
+- Titre, description, priorité (Basse / Moyenne / Haute), date d'échéance
+- Tags avec chips colorés
+- Sous-tâches : ajout à la création + quick-add inline par carte, toggle done/not done
+- Surlignage rouge si date d'échéance dépassée
+- Stats temps par colonne (modal) — historique des transitions de colonne horodatées
+
+**Navigation**
+- Drag-and-drop full-card intra et inter-colonnes (MouseSensor + TouchSensor)
+- Filtre par priorité (toolbar)
+- Filtre par tag (toolbar + `?tag=` dans l'URL)
+- Clic droit → menu contextuel (nouvelle tâche / modifier)
+- Modal confirmation avant suppression
+- Position fractionnaire pour insertion sans réordonnage global
+
+---
 
 ## Stack
 
-| Layer | Tech |
-|-------|------|
+| Couche | Tech |
+|--------|------|
 | Frontend | React 19 + Vite 6 + TypeScript |
-| Styling | Tailwind CSS v4 |
+| Styles | Tailwind CSS v4 |
 | Routing | React Router v7 |
 | Drag-and-drop | @dnd-kit/core + @dnd-kit/sortable |
 | API | Cloudflare Pages Functions |
-| Database | Cloudflare D1 (SQLite) |
+| Base de données | Cloudflare D1 (SQLite) |
 | Auth | Cloudflare Access (Zero Trust) |
 | Tests | Vitest |
 
-## Local development
+## Développement local
 
 ```bash
 npm install
 
-# Frontend only (no API, port 5173)
+# Frontend only (sans API, port 5173)
 npm run dev
 
-# Full stack with D1 (requires wrangler login)
+# Stack complète avec D1 (nécessite wrangler login)
 npm run db:migrate:local
-npm run cf:dev          # port 8788, proxied by Vite
+npm run cf:dev          # port 8788, proxié par Vite
 ```
 
-## Deploy
+## Déploiement
 
-Auto-deploy via GitHub → Cloudflare Pages on push to `master`.
+Auto-deploy via GitHub → Cloudflare Pages sur push sur `master`.
 
 ```bash
-# Manual
+# Manuel
 npm run build
 npx wrangler pages deploy dist --project-name workflow --branch master
 ```
@@ -76,6 +95,21 @@ npx wrangler pages deploy dist --project-name workflow --branch master
 ## Tests
 
 ```bash
-npm run test        # 30 unit tests (streak logic, kanban utils)
+npm run test        # tests unitaires (streak logic, kanban utils)
+npm run test:watch  # mode watch
 npm run test:e2e    # Playwright E2E
 ```
+
+## Schema DB
+
+6 migrations dans `migrations/` :
+
+| Table | Rôle |
+|-------|------|
+| `habits` | Habitudes (fréquence, objectif, icône, tags, catégorie, position) |
+| `habit_logs` | Logs par jour avec compteur (`count`) |
+| `habit_categories` | Catégories avec couleur et position |
+| `tasks` | Tâches Kanban (priorité, colonne, tags, sous-tâches via `parent_task_id`) |
+| `task_column_history` | Historique des transitions de colonne (base des stats temps) |
+| `events` | Événements (table en DB, non implémentés en frontend) |
+| `notes` | Notes (table en DB, non implémentées en frontend) |
