@@ -452,9 +452,7 @@ function CategorySelectField({
         <ChevronDown size={12} className={`text-gray-400 ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <>
-          <div className="md:hidden fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="dropdown-in fixed inset-x-4 top-1/2 -translate-y-1/2 md:absolute md:translate-y-0 md:top-full md:inset-x-0 md:mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-40 md:z-20 overflow-y-auto max-h-60">
+        <div className="dropdown-in absolute top-full left-0 right-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-20 overflow-hidden">
           <button
             type="button"
             onClick={() => { onChange(''); setOpen(false) }}
@@ -478,7 +476,6 @@ function CategorySelectField({
             </button>
           ))}
         </div>
-        </>
       )}
     </div>
   )
@@ -936,7 +933,7 @@ function CategoryManager({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-[60] p-4 modal-overlay"
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-[60] p-4 modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl max-h-[80dvh] flex flex-col modal-sheet">
         <div className="flex items-center justify-between mb-4">
