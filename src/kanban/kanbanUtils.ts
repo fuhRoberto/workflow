@@ -1,4 +1,4 @@
-import type { Task, TaskColumn, TaskPriority } from '../types'
+import type { Task, TaskColumn } from '../types'
 
 export function groupByColumn(tasks: Task[]): Record<TaskColumn, Task[]> {
   const cols: Record<TaskColumn, Task[]> = {
@@ -11,11 +11,6 @@ export function groupByColumn(tasks: Task[]): Record<TaskColumn, Task[]> {
     col.sort((a, b) => a.position - b.position)
   }
   return cols
-}
-
-export function filterByPriority(tasks: Task[], priority: TaskPriority | 'all'): Task[] {
-  if (priority === 'all') return tasks
-  return tasks.filter(t => t.priority === priority)
 }
 
 export function nextPosition(tasksInColumn: Task[]): number {

@@ -1,4 +1,4 @@
-import { groupByColumn, filterByPriority, nextPosition, positionBetween } from './kanbanUtils'
+import { groupByColumn, nextPosition, positionBetween } from './kanbanUtils'
 import type { Task } from '../types'
 
 function makeTask(overrides: Partial<Task> & { id: string }): Task {
@@ -39,32 +39,6 @@ describe('groupByColumn', () => {
     ]
     const grouped = groupByColumn(tasks)
     expect(grouped.todo.map(t => t.id)).toEqual(['2', '3', '1'])
-  })
-})
-
-describe('filterByPriority', () => {
-  const tasks = [
-    makeTask({ id: '1', priority: 'low' }),
-    makeTask({ id: '2', priority: 'medium' }),
-    makeTask({ id: '3', priority: 'high' }),
-    makeTask({ id: '4', priority: 'high' }),
-  ]
-
-  it('returns all tasks for "all"', () => {
-    expect(filterByPriority(tasks, 'all')).toHaveLength(4)
-  })
-
-  it('filters by low priority', () => {
-    expect(filterByPriority(tasks, 'low')).toHaveLength(1)
-    expect(filterByPriority(tasks, 'low')[0].id).toBe('1')
-  })
-
-  it('filters by high priority', () => {
-    expect(filterByPriority(tasks, 'high')).toHaveLength(2)
-  })
-
-  it('returns empty when no match', () => {
-    expect(filterByPriority([], 'high')).toHaveLength(0)
   })
 })
 
