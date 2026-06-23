@@ -77,7 +77,7 @@ function weekStart(dateStr: string): string {
 
 function weeklyStreak(logs: HabitLog[], targetCount: number, today: string): number {
   const weekTotals: Record<string, number> = {}
-  for (const l of logs) {
+  for (const l of logs.filter(l => l.count > 0)) {
     const ws = weekStart(l.date)
     weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
   }
@@ -103,7 +103,7 @@ function liveStreak(completed: string[], today: string): number {
 
 function liveWeeklyStreak(logs: HabitLog[], targetCount: number, today: string): number {
   const curWeek = weekStart(today)
-  const curWeekTotal = logs.filter(l => weekStart(l.date) === curWeek).length
+  const curWeekTotal = logs.filter(l => l.count > 0 && weekStart(l.date) === curWeek).length
   const hasCurrentWeek = curWeekTotal >= targetCount
   if (hasCurrentWeek) return weeklyStreak(logs, targetCount, today)
   const prevWeek = new Date(curWeek + 'T00:00:00Z')
@@ -117,7 +117,7 @@ function yearCompletionRate(logs: HabitLog[], targetCount: number, today: string
     const endDow = (end.getUTCDay() + 6) % 7
     end.setUTCDate(end.getUTCDate() - endDow)
     const weekTotals: Record<string, number> = {}
-    for (const l of logs) {
+    for (const l of logs.filter(l => l.count > 0)) {
       const ws = weekStart(l.date)
       weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
     }
@@ -205,7 +205,7 @@ function WeekGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount:
   end.setUTCDate(end.getUTCDate() - endDow)
 
   const weekTotals: Record<string, number> = {}
-  for (const l of logs) {
+  for (const l of logs.filter(l => l.count > 0)) {
     const ws = weekStart(l.date)
     weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
   }
@@ -628,7 +628,9 @@ function SortableHabitCard({
   })
   const targetCount = habit.target_count ?? 1
   const todayCount = getLogCount(habit.logs, today)
-  const done = habit.frequency === 'weekly' ? todayCount >= 1 : todayCount >= targetCount
+  const curWeek = weekStart(today)
+  const curWeekTotal = habit.logs.filter(l => l.count > 0 && weekStart(l.date) === curWeek).length
+  const done = habit.frequency === 'weekly' ? curWeekTotal >= targetCount : todayCount >= targetCount
   const completed = datesCompleted(habit.logs, targetCount)
   const streak = habit.frequency === 'weekly'
     ? liveWeeklyStreak(habit.logs, targetCount, today)
@@ -685,7 +687,7 @@ function SortableHabitCard({
         </div>
 
         <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-          {targetCount > 1 ? (
+          {targetCount > 1 && habit.frequency !== 'weekly' ? (
             <div className="flex items-center gap-1">
               <button
                 onPointerDown={e => e.stopPropagation()}
@@ -713,7 +715,7 @@ function SortableHabitCard({
           ) : (
             <button
               onPointerDown={e => e.stopPropagation()}
-              onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, done ? 0 : 1) }}
+              onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, todayCount >= 1 ? 0 : 1) }}
               className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-colors ${
                 done ? 'bg-[#6366f1] border-[#6366f1]' : 'border-gray-200 dark:border-zinc-700 hover:border-[#6366f1]'
               }`}>
@@ -728,12 +730,18 @@ function SortableHabitCard({
       </div>
 
       <div className="mt-2">
-        <div className="sm:hidden">
-          <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
-        </div>
-        <div className="hidden sm:block">
-          <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={53} />
-        </div>
+        {habit.frequency === 'weekly' ? (
+          <WeekGrid logs={habit.logs} targetCount={targetCount} today={today} />
+        ) : (
+          <>
+            <div className="sm:hidden">
+              <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
+            </div>
+            <div className="hidden sm:block">
+              <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={53} />
+            </div>
+          </>
+        )}
       </div>
     </li>
   )
@@ -1053,10 +1061,12 @@ export default function HabitsPage() {
   useEffect(() => { loadHabits(); loadCategories() }, [loadHabits, loadCategories])
 
   async function setHabitCount(habitId: string, date: string, count: number) {
-    const updateLogs = (logs: HabitLog[]) =>
-      logs.some(l => l.date === date)
+    const updateLogs = (logs: HabitLog[]) => {
+      if (count === 0) return logs.filter(l => l.date !== date)
+      return logs.some(l => l.date === date)
         ? logs.map(l => l.date === date ? { ...l, count } : l)
         : [...logs, { date, count }]
+    }
 
     setHabits(prev => prev.map(h =>
       h.id === habitId ? { ...h, logs: updateLogs(h.logs) } : h
