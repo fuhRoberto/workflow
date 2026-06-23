@@ -209,13 +209,12 @@ function WeekGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount:
     const ws = weekStart(l.date)
     weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
   }
-  const weeks: { ws: string; completed: boolean }[] = []
+  const weeks: { ws: string; count: number }[] = []
   for (let i = 51; i >= 0; i--) {
     const d = new Date(end)
     d.setUTCDate(d.getUTCDate() - i * 7)
     const ws = d.toISOString().slice(0, 10)
-    const completed = (weekTotals[ws] ?? 0) >= targetCount
-    weeks.push({ ws, completed })
+    weeks.push({ ws, count: weekTotals[ws] ?? 0 })
   }
 
   return (
@@ -228,11 +227,11 @@ function WeekGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount:
         aspectRatio: '13 / 4',
         gap: '2px',
       }}>
-        {weeks.map(({ ws, completed }) => (
+        {weeks.map(({ ws, count }) => (
           <div
             key={ws}
             title={ws}
-            className={`rounded-[2px] ${completed ? 'bg-[#6366f1]' : 'bg-gray-100 dark:bg-zinc-700'}`}
+            className={`rounded-[2px] ${gridCellColor(count, targetCount)}`}
           />
         ))}
       </div>
