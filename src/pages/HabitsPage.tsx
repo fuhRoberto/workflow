@@ -688,24 +688,27 @@ function SortableHabitCard({
 
         <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
           {habit.frequency === 'weekly' ? (
-            <button
-              onPointerDown={e => e.stopPropagation()}
-              onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, 1) }}
-              disabled={todayCount >= 1}
-              className={`h-8 px-2.5 rounded-xl text-xs font-medium flex items-center gap-1 transition-colors ${
-                done
-                  ? 'bg-[#6366f1] text-white'
-                  : todayCount >= 1
-                    ? 'bg-gray-200 dark:bg-zinc-700 text-gray-400 dark:text-zinc-500 cursor-not-allowed opacity-60'
-                    : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-700'
+            <div className="flex items-center gap-1">
+              <button
+                onPointerDown={e => e.stopPropagation()}
+                onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, 0) }}
+                disabled={todayCount === 0}
+                className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
+                −
+              </button>
+              <div className={`w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
+                done ? 'bg-[#6366f1] text-white' : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300'
               }`}>
-              {done && (
-                <svg viewBox="0 0 10 8" className="w-2.5 h-2.5">
-                  <path d="M1 4l3 3 5-6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-              {curWeekTotal}/{targetCount}
-            </button>
+                {curWeekTotal}/{targetCount}
+              </div>
+              <button
+                onPointerDown={e => e.stopPropagation()}
+                onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, 1) }}
+                disabled={todayCount >= 1}
+                className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors">
+                +
+              </button>
+            </div>
           ) : targetCount > 1 ? (
             <div className="flex items-center gap-1">
               <button
@@ -751,10 +754,10 @@ function SortableHabitCard({
       <div className="mt-2">
         <>
           <div className="sm:hidden">
-            <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={26} />
+            <YearGrid logs={habit.logs} targetCount={habit.frequency === 'weekly' ? 1 : targetCount} today={today} weeks={26} />
           </div>
           <div className="hidden sm:block">
-            <YearGrid logs={habit.logs} targetCount={targetCount} today={today} weeks={53} />
+            <YearGrid logs={habit.logs} targetCount={habit.frequency === 'weekly' ? 1 : targetCount} today={today} weeks={53} />
           </div>
         </>
       </div>
