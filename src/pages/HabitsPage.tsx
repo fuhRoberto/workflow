@@ -381,7 +381,7 @@ function HabitDetailModal({
               )}
               {streak > 0 && (
                 <span className="flex items-center gap-0.5 text-xs text-orange-500 font-medium">
-                  <Flame size={11} />{streak}{habit.frequency === 'weekly' ? ' sem.' : 'j'}
+                  <Flame size={11} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
                 </span>
               )}
             </div>
@@ -682,7 +682,7 @@ function SortableHabitCard({
           </div>
           {streak > 0 && (
             <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
-              <Flame size={10} />{streak}{habit.frequency === 'weekly' ? ' sem.' : 'j'}
+              <Flame size={10} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
             </p>
           )}
         </div>
