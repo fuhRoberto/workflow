@@ -377,11 +377,11 @@ function HabitDetailModal({
                 {habit.frequency === 'daily' ? 'Quotidien' : 'Hebdomadaire'}
               </span>
               {targetCount > 1 && (
-                <span className="text-xs text-gray-400 dark:text-zinc-500">· {targetCount}×/{habit.frequency === 'weekly' ? 'sem.' : 'jour'}</span>
+                <span className="text-xs text-gray-400 dark:text-zinc-500">· {targetCount}×/{habit.frequency === 'weekly' ? 'semaine' : 'jour'}</span>
               )}
               {streak > 0 && (
                 <span className="flex items-center gap-0.5 text-xs text-orange-500 font-medium">
-                  <Flame size={11} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
+                  <Flame size={11} />{streak}{habit.frequency === 'weekly' ? ' sem.' : 'j'}
                 </span>
               )}
             </div>
@@ -409,7 +409,7 @@ function HabitDetailModal({
 
         <div className="flex justify-end px-5 pb-4">
           <span className="text-xs text-gray-400 dark:text-zinc-500">
-            {habit.frequency === 'weekly' ? '52 sem' : '365j'} : {yearCompletionRate(habit.logs, targetCount, today, habit.frequency ?? 'daily')}%
+            {habit.frequency === 'weekly' ? '52 semaines' : '365j'} : {yearCompletionRate(habit.logs, targetCount, today, habit.frequency ?? 'daily')}%
           </span>
         </div>
       </div>
@@ -570,13 +570,13 @@ function HabitForm({
                         ? 'bg-[#6366f1] text-white'
                         : 'text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800'
                     }`}>
-                    {f === 'daily' ? 'Quotidien' : 'Hebdo'}
+                    {f === 'daily' ? 'Quotidien' : 'Hebdomadaire'}
                   </button>
                 ))}
               </div>
             </div>
             <div>
-              <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">{form.frequency === 'weekly' ? 'Objectif / sem.' : 'Objectif / jour'}</p>
+              <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">{form.frequency === 'weekly' ? 'Objectif / semaine' : 'Objectif / jour'}</p>
               <div className="flex items-center gap-2 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-1.5">
                 <button type="button"
                   onClick={() => setForm(f => ({ ...f, target_count: Math.max(1, f.target_count - 1) }))}
@@ -682,7 +682,7 @@ function SortableHabitCard({
           </div>
           {streak > 0 && (
             <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
-              <Flame size={10} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
+              <Flame size={10} />{streak}{habit.frequency === 'weekly' ? ' sem.' : 'j'}
             </p>
           )}
         </div>
