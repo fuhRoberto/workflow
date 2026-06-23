@@ -583,8 +583,9 @@ function HabitForm({
                   className="text-gray-400 hover:text-gray-700 dark:hover:text-zinc-200 text-lg leading-none">−</button>
                 <span className="flex-1 text-center text-sm font-medium text-gray-800 dark:text-zinc-100">{form.target_count}</span>
                 <button type="button"
-                  onClick={() => setForm(f => ({ ...f, target_count: f.target_count + 1 }))}
-                  className="text-gray-400 hover:text-gray-700 dark:hover:text-zinc-200 text-lg leading-none">+</button>
+                  onClick={() => setForm(f => ({ ...f, target_count: Math.min(f.frequency === 'weekly' ? 7 : Infinity, f.target_count + 1) }))}
+                  disabled={form.frequency === 'weekly' && form.target_count >= 7}
+                  className="text-gray-400 hover:text-gray-700 dark:hover:text-zinc-200 text-lg leading-none disabled:opacity-30">+</button>
               </div>
             </div>
           </div>
