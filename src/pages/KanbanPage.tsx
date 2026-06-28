@@ -649,7 +649,7 @@ function TimeStatsModal({ task, onClose }: { task: Task; onClose: () => void }) 
   return (
     <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl modal-sheet">
+      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl modal-centered">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-semibold text-sm text-gray-900 dark:text-zinc-50">Temps par colonne</h2>
           <button onClick={onClose} className="text-gray-300 hover:text-gray-500 dark:hover:text-zinc-400"><X size={16}/></button>
