@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
-import { Calendar, GripVertical, X } from 'lucide-react'
+import { Calendar, X } from 'lucide-react'
 import {
-  DndContext, type DragEndEvent, useDraggable, useDroppable,
+  DndContext, DragOverlay, type DragEndEvent, type DragStartEvent,
+  useDraggable, useDroppable,
   PointerSensor, TouchSensor, useSensors, useSensor,
 } from '@dnd-kit/core'
 import type { Habit, Task } from '../types'
@@ -63,7 +64,21 @@ async function api<T>(url: string, opts?: RequestInit): Promise<T> {
   return r.json() as Promise<T>
 }
 
-// ─── Panel chip ───────────────────────────────────────────────────────────────
+// ─── Chip visual (panel + drag overlay) ──────────────────────────────────────
+
+function ChipVisual({ label, kind }: { label: string; kind: 'habit' | 'task' }) {
+  return (
+    <div className={`flex items-center px-3 py-2 rounded-lg text-xs font-medium select-none border shadow-sm ${
+      kind === 'habit'
+        ? 'bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-700'
+        : 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-700'
+    }`}>
+      <span className="truncate max-w-[120px]">{label}</span>
+    </div>
+  )
+}
+
+// ─── Panel chip (draggable) ───────────────────────────────────────────────────
 
 function PanelChip({ id, label, kind }: { id: string; label: string; kind: 'habit' | 'task' }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `${kind}-${id}` })
@@ -72,16 +87,37 @@ function PanelChip({ id, label, kind }: { id: string; label: string; kind: 'habi
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-grab active:cursor-grabbing shrink-0 select-none border transition-opacity ${
-        isDragging ? 'opacity-40' : ''
-      } ${
-        kind === 'habit'
-          ? 'bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-700'
-          : 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-700'
-      }`}
+      style={{ touchAction: 'none', opacity: isDragging ? 0.4 : 1 }}
+      className="cursor-grab active:cursor-grabbing shrink-0"
     >
-      <GripVertical size={10} className="opacity-40" />
-      <span className="truncate max-w-[110px]">{label}</span>
+      <ChipVisual label={label} kind={kind} />
+    </div>
+  )
+}
+
+// ─── Current time line ────────────────────────────────────────────────────────
+
+function CurrentTimeLine() {
+  const [top, setTop] = useState(() => {
+    const d = new Date()
+    return (d.getHours() - GRID_START) * 60 + d.getMinutes()
+  })
+  useEffect(() => {
+    const id = setInterval(() => {
+      const d = new Date()
+      setTop((d.getHours() - GRID_START) * 60 + d.getMinutes())
+    }, 60000)
+    return () => clearInterval(id)
+  }, [])
+  const h = new Date().getHours()
+  if (h < GRID_START || h >= GRID_END) return null
+  return (
+    <div
+      style={{ position: 'absolute', top: `${top}px`, left: 0, right: 0, zIndex: 5 }}
+      className="flex items-center pointer-events-none"
+    >
+      <div className="w-2 h-2 rounded-full bg-red-400 dark:bg-red-500 shrink-0 -ml-1" />
+      <div className="flex-1 h-px bg-red-400 dark:bg-red-500" />
     </div>
   )
 }
@@ -97,7 +133,7 @@ function EventBlock({
   onDelete: (id: string) => void
   onResize: (id: string, duration: number) => void
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `event-${event.id}`,
   })
   const [liveHeight, setLiveHeight] = useState<number | null>(null)
@@ -135,14 +171,12 @@ function EventBlock({
         height: `${height}px`,
         left: '2px',
         right: '2px',
-        transform: transform ? `translate3d(${transform.x}px,${transform.y}px,0)` : undefined,
-        opacity: isDragging ? 0.35 : 1,
+        opacity: isDragging ? 0.3 : 1,
         zIndex: isDragging ? 20 : 1,
         touchAction: 'none',
       }}
       className="bg-indigo-100 dark:bg-indigo-900/50 border border-indigo-300 dark:border-indigo-600 rounded-lg overflow-hidden"
     >
-      {/* Drag area */}
       <div
         {...attributes}
         {...listeners}
@@ -167,7 +201,6 @@ function EventBlock({
           </span>
         )}
       </div>
-      {/* Resize handle */}
       <div
         className="absolute bottom-0 left-0 right-0 h-3 cursor-ns-resize flex items-center justify-center"
         onPointerDown={startResize}
@@ -198,7 +231,7 @@ function AgendaGrid({
     <div
       ref={setNodeRef}
       style={{ height: `${TOTAL_HOURS * HOUR_HEIGHT}px` }}
-      className={`relative transition-colors ${isOver ? 'bg-indigo-50/30 dark:bg-indigo-950/10' : ''}`}
+      className={`relative transition-colors ${isOver ? 'bg-indigo-50/40 dark:bg-indigo-950/20' : ''}`}
     >
       {HOURS.map(h => (
         <div
@@ -222,6 +255,7 @@ function AgendaGrid({
         </div>
       ))}
       <div className="absolute top-0 bottom-0 left-9 right-0">
+        <CurrentTimeLine />
         {events.map(e => (
           <EventBlock key={e.id} event={e} onDelete={onDelete} onResize={onResize} />
         ))}
@@ -237,12 +271,13 @@ export default function AgendaPage() {
   const [habits, setHabits] = useState<Habit[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
+  const [activeDragId, setActiveDragId] = useState<string | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const today = todayStr()
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
   )
 
   useEffect(() => {
@@ -257,16 +292,25 @@ export default function AgendaPage() {
     }).finally(() => setLoading(false))
   }, [today])
 
+  function handleDragStart(e: DragStartEvent) {
+    setActiveDragId(String(e.active.id))
+  }
+
   async function handleDragEnd(e: DragEndEvent) {
-    const { active, over } = e
+    setActiveDragId(null)
+    const { active, over, delta } = e
     if (!over || over.id !== 'agenda-grid' || !gridRef.current) return
+
+    // Use pointer position (activator + delta) — element rect is wrong for cross-container drags
+    const ae = e.activatorEvent
+    const startY = 'changedTouches' in ae
+      ? (ae as TouchEvent).changedTouches[0].clientY
+      : (ae as MouseEvent).clientY
+    const finalClientY = startY + delta.y
 
     const gridRect = gridRef.current.getBoundingClientRect()
     const scrollTop = gridRef.current.scrollTop
-    const translated = active.rect.current.translated
-    if (!translated) return
-
-    const dropY = translated.top - gridRect.top + scrollTop
+    const dropY = finalClientY - gridRect.top + scrollTop
     const snappedMin = clamp(snapTo(dropY), 0, TOTAL_HOURS * 60 - DEFAULT_DUR)
     const start_at = minsToStartAt(today, snappedMin)
     const activeId = String(active.id)
@@ -331,6 +375,32 @@ export default function AgendaPage() {
     weekday: 'long', day: 'numeric', month: 'long',
   })
 
+  function renderOverlay() {
+    if (!activeDragId) return null
+    if (activeDragId.startsWith('habit-')) {
+      const h = habits.find(x => x.id === activeDragId.slice('habit-'.length))
+      return h ? <ChipVisual label={h.name} kind="habit" /> : null
+    }
+    if (activeDragId.startsWith('task-')) {
+      const t = tasks.find(x => x.id === activeDragId.slice('task-'.length))
+      return t ? <ChipVisual label={t.title} kind="task" /> : null
+    }
+    if (activeDragId.startsWith('event-')) {
+      const ev = events.find(x => x.id === activeDragId.slice('event-'.length))
+      if (!ev) return null
+      return (
+        <div
+          style={{ height: `${Math.min(ev.duration_minutes, 120)}px`, width: '180px' }}
+          className="bg-indigo-100 dark:bg-indigo-900/50 border border-indigo-300 dark:border-indigo-600 rounded-lg p-1.5 shadow-lg"
+        >
+          <span className="text-xs font-semibold text-indigo-800 dark:text-indigo-200 truncate block">{ev.title}</span>
+          <span className="text-[10px] text-indigo-500 dark:text-indigo-400">{fmtTime(ev.start_at)} · {fmtDur(ev.duration_minutes)}</span>
+        </div>
+      )
+    }
+    return null
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full text-sm text-gray-400 dark:text-zinc-500">
@@ -340,7 +410,7 @@ export default function AgendaPage() {
   }
 
   return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveDragId(null)}>
       <div className="flex flex-col md:flex-row h-full overflow-hidden">
 
         {/* ── Panel ─────────────────────────────────── */}
@@ -352,13 +422,16 @@ export default function AgendaPage() {
           </div>
 
           {/* Mobile: horizontal scroll */}
-          <div className="md:hidden flex items-center gap-2 px-3 py-2 overflow-x-auto">
+          <div className="md:hidden flex items-center gap-2.5 px-3 py-2.5 overflow-x-auto">
             <span className="text-[11px] text-gray-400 dark:text-zinc-500 shrink-0 capitalize font-medium">{dateLabel}</span>
             {(panelHabits.length > 0 || panelTasks.length > 0) && (
               <span className="text-gray-300 dark:text-zinc-600 shrink-0">·</span>
             )}
             {panelHabits.map(h => <PanelChip key={h.id} id={h.id} label={h.name} kind="habit" />)}
             {panelTasks.map(t => <PanelChip key={t.id} id={t.id} label={t.title} kind="task" />)}
+            {panelHabits.length === 0 && panelTasks.length === 0 && (
+              <span className="text-[11px] text-indigo-400 shrink-0">Tout planifié ✓</span>
+            )}
           </div>
 
           {/* Desktop: vertical list */}
@@ -387,6 +460,10 @@ export default function AgendaPage() {
         </div>
 
       </div>
+
+      <DragOverlay dropAnimation={null}>
+        {renderOverlay()}
+      </DragOverlay>
     </DndContext>
   )
 }

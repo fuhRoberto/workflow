@@ -3,8 +3,8 @@ import { Calendar, CheckSquare, LayoutDashboard, Layers } from 'lucide-react'
 
 const NAV = [
   { to: '/habits', icon: CheckSquare, label: 'Habitudes' },
-  { to: '/kanban', icon: LayoutDashboard, label: 'Tâches' },
   { to: '/agenda', icon: Calendar, label: 'Agenda' },
+  { to: '/kanban', icon: LayoutDashboard, label: 'Tâches' },
 ]
 
 export default function Sidebar() {
