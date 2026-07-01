@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
-import { Calendar, X } from 'lucide-react'
+import { Calendar, GripVertical, X } from 'lucide-react'
 import {
   DndContext, DragOverlay, type DragEndEvent, type DragStartEvent,
   useDraggable, useDroppable,
-  PointerSensor, TouchSensor, useSensors, useSensor,
+  PointerSensor, useSensors, useSensor,
 } from '@dnd-kit/core'
 import type { Habit, Task } from '../types'
 
@@ -26,6 +26,9 @@ const SNAP_MIN = 30
 const DEFAULT_DUR = 60
 const TOTAL_HOURS = GRID_END - GRID_START
 const HOURS = Array.from({ length: TOTAL_HOURS }, (_, i) => GRID_START + i)
+
+// Detect touch device once at load; gates DnD on EventBlocks
+const IS_TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 function snapTo(val: number): number { return Math.round(val / SNAP_MIN) * SNAP_MIN }
 function clamp(val: number, lo: number, hi: number): number { return Math.max(lo, Math.min(hi, val)) }
@@ -64,33 +67,88 @@ async function api<T>(url: string, opts?: RequestInit): Promise<T> {
   return r.json() as Promise<T>
 }
 
-// ─── Chip visual (panel + drag overlay) ──────────────────────────────────────
+// ─── Mobile panel item (tap-to-select) ───────────────────────────────────────
 
-function ChipVisual({ label, kind }: { label: string; kind: 'habit' | 'task' }) {
+function MobilePanelItem({
+  label, kind, isSelected, onSelect,
+}: {
+  label: string
+  kind: 'habit' | 'task'
+  isSelected: boolean
+  onSelect: () => void
+}) {
   return (
-    <div className={`flex items-center px-3 py-2 rounded-lg text-xs font-medium select-none border shadow-sm ${
-      kind === 'habit'
-        ? 'bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-700'
-        : 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-700'
-    }`}>
-      <span className="truncate max-w-[120px]">{label}</span>
+    <button
+      onClick={onSelect}
+      className={`flex items-center px-3 py-2.5 rounded-xl text-sm font-medium select-none border transition-all duration-100 shrink-0 ${
+        isSelected
+          ? kind === 'habit'
+            ? 'bg-violet-100 dark:bg-violet-900/60 text-violet-800 dark:text-violet-200 border-violet-400 dark:border-violet-500 ring-2 ring-violet-400/40 scale-95'
+            : 'bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 border-sky-400 dark:border-sky-500 ring-2 ring-sky-400/40 scale-95'
+          : kind === 'habit'
+            ? 'bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-700'
+            : 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-700'
+      }`}
+    >
+      <span className="truncate max-w-[130px]">{label}</span>
+    </button>
+  )
+}
+
+// ─── Selection banner (mobile, below strip) ───────────────────────────────────
+
+function SelectionBanner({
+  item, onCancel,
+}: {
+  item: { label: string; kind: 'habit' | 'task' }
+  onCancel: () => void
+}) {
+  return (
+    <div className="md:hidden flex items-center gap-2 px-3 py-2 bg-indigo-50 dark:bg-indigo-950/40 border-b border-indigo-100 dark:border-indigo-900">
+      <span className="flex-1 text-xs text-indigo-700 dark:text-indigo-300 font-medium truncate">
+        Touchez un créneau pour placer « {item.label} »
+      </span>
+      <button
+        onClick={onCancel}
+        className="text-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-200 shrink-0"
+      >
+        <X size={14} />
+      </button>
     </div>
   )
 }
 
-// ─── Panel chip (draggable) ───────────────────────────────────────────────────
+// ─── Desktop panel item (full-width draggable row) ────────────────────────────
 
-function PanelChip({ id, label, kind }: { id: string; label: string; kind: 'habit' | 'task' }) {
+function DesktopPanelItem({ id, label, kind }: { id: string; label: string; kind: 'habit' | 'task' }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `${kind}-${id}` })
   return (
     <div
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      style={{ touchAction: 'none', opacity: isDragging ? 0.4 : 1 }}
-      className="cursor-grab active:cursor-grabbing shrink-0"
+      style={{ touchAction: 'none', opacity: isDragging ? 0.3 : 1 }}
+      className={`group flex items-center gap-2 h-10 px-2 rounded-lg cursor-grab active:cursor-grabbing select-none border-l-[3px] bg-white dark:bg-zinc-800/80 hover:bg-gray-50 dark:hover:bg-zinc-700/80 transition-colors ${
+        kind === 'habit'
+          ? 'border-l-violet-400 dark:border-l-violet-500'
+          : 'border-l-sky-400 dark:border-l-sky-500'
+      }`}
     >
-      <ChipVisual label={label} kind={kind} />
+      <GripVertical size={12} className="shrink-0 text-gray-300 dark:text-zinc-600 group-hover:text-gray-400 dark:group-hover:text-zinc-400 transition-colors" />
+      <span className="text-sm text-gray-700 dark:text-zinc-300 truncate flex-1">{label}</span>
+    </div>
+  )
+}
+
+// ─── Desktop panel item drag overlay ─────────────────────────────────────────
+
+function DesktopPanelItemOverlay({ label, kind }: { label: string; kind: 'habit' | 'task' }) {
+  return (
+    <div className={`flex items-center gap-2 h-10 px-2 w-48 rounded-lg border-l-[3px] bg-white dark:bg-zinc-800 shadow-xl opacity-95 ${
+      kind === 'habit' ? 'border-l-violet-400' : 'border-l-sky-400'
+    }`}>
+      <GripVertical size={12} className="shrink-0 text-gray-400" />
+      <span className="text-sm text-gray-700 dark:text-zinc-300 truncate flex-1">{label}</span>
     </div>
   )
 }
@@ -135,6 +193,7 @@ function EventBlock({
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `event-${event.id}`,
+    disabled: IS_TOUCH,   // mobile: no drag; tap-to-place handles placement
   })
   const [liveHeight, setLiveHeight] = useState<number | null>(null)
   const resizeRef = useRef<{ startY: number; startDur: number } | null>(null)
@@ -165,6 +224,7 @@ function EventBlock({
   return (
     <div
       ref={setNodeRef}
+      onClick={e => e.stopPropagation()}
       style={{
         position: 'absolute',
         top: `${top}px`,
@@ -189,7 +249,7 @@ function EventBlock({
           </span>
           <button
             onPointerDown={e => e.stopPropagation()}
-            onClick={() => onDelete(event.id)}
+            onClick={e => { e.stopPropagation(); onDelete(event.id) }}
             className="text-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-300 shrink-0"
           >
             <X size={10} />
@@ -220,10 +280,12 @@ function AgendaGrid({
   events,
   onDelete,
   onResize,
+  hasSelection,
 }: {
   events: AgendaEvent[]
   onDelete: (id: string) => void
   onResize: (id: string, dur: number) => void
+  hasSelection: boolean
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'agenda-grid' })
 
@@ -231,7 +293,13 @@ function AgendaGrid({
     <div
       ref={setNodeRef}
       style={{ height: `${TOTAL_HOURS * HOUR_HEIGHT}px` }}
-      className={`relative transition-colors ${isOver ? 'bg-indigo-50/40 dark:bg-indigo-950/20' : ''}`}
+      className={`relative transition-colors ${
+        isOver
+          ? 'bg-indigo-50/40 dark:bg-indigo-950/20'
+          : hasSelection
+            ? 'bg-violet-50/20 dark:bg-violet-950/10 cursor-crosshair'
+            : ''
+      }`}
     >
       {HOURS.map(h => (
         <div
@@ -272,12 +340,17 @@ export default function AgendaPage() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [activeDragId, setActiveDragId] = useState<string | null>(null)
+  const [selectedItem, setSelectedItem] = useState<{
+    id: string
+    kind: 'habit' | 'task'
+    label: string
+  } | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const today = todayStr()
 
+  // PointerSensor only — TouchSensor removed; mobile uses tap-to-place
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
   )
 
   useEffect(() => {
@@ -291,6 +364,38 @@ export default function AgendaPage() {
       setTasks(ta.tasks.filter(t => t.column_id !== 'done' && t.column_id !== 'archived'))
     }).finally(() => setLoading(false))
   }, [today])
+
+  async function createEvent(snappedMin: number, sourceId: string, kind: 'habit' | 'task', title: string) {
+    const start_at = minsToStartAt(today, snappedMin)
+    const isHabit = kind === 'habit'
+    try {
+      const { event: created } = await api<{ event: AgendaEvent }>('/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          start_at,
+          duration_minutes: DEFAULT_DUR,
+          ...(isHabit ? { habit_id: sourceId } : { task_id: sourceId }),
+        }),
+      })
+      setEvents(prev => [...prev, created])
+    } catch { /* optimistic: block disappears from panel until reload */ }
+  }
+
+  // Mobile: tap on grid scroll container places the selected item
+  function handleGridTap(e: React.MouseEvent<HTMLDivElement>) {
+    if (!selectedItem || !gridRef.current) return
+    const rect = gridRef.current.getBoundingClientRect()
+    const dropY = e.clientY - rect.top + gridRef.current.scrollTop
+    const snappedMin = clamp(snapTo(dropY), 0, TOTAL_HOURS * 60 - DEFAULT_DUR)
+    void createEvent(snappedMin, selectedItem.id, selectedItem.kind, selectedItem.label)
+    setSelectedItem(null)
+  }
+
+  function toggleMobileSelection(id: string, kind: 'habit' | 'task', label: string) {
+    setSelectedItem(prev => prev?.id === id && prev.kind === kind ? null : { id, kind, label })
+  }
 
   function handleDragStart(e: DragStartEvent) {
     setActiveDragId(String(e.active.id))
@@ -334,20 +439,7 @@ export default function AgendaPage() {
     const title = isHabit
       ? (habits.find(h => h.id === sourceId)?.name ?? 'Bloc')
       : (tasks.find(t => t.id === sourceId)?.title ?? 'Bloc')
-
-    try {
-      const { event: created } = await api<{ event: AgendaEvent }>('/api/events', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          start_at,
-          duration_minutes: DEFAULT_DUR,
-          ...(isHabit ? { habit_id: sourceId } : { task_id: sourceId }),
-        }),
-      })
-      setEvents(prev => [...prev, created])
-    } catch { /* silently ignore */ }
+    await createEvent(snappedMin, sourceId, isHabit ? 'habit' : 'task', title)
   }
 
   async function deleteEvent(id: string) {
@@ -379,11 +471,11 @@ export default function AgendaPage() {
     if (!activeDragId) return null
     if (activeDragId.startsWith('habit-')) {
       const h = habits.find(x => x.id === activeDragId.slice('habit-'.length))
-      return h ? <ChipVisual label={h.name} kind="habit" /> : null
+      return h ? <DesktopPanelItemOverlay label={h.name} kind="habit" /> : null
     }
     if (activeDragId.startsWith('task-')) {
       const t = tasks.find(x => x.id === activeDragId.slice('task-'.length))
-      return t ? <ChipVisual label={t.title} kind="task" /> : null
+      return t ? <DesktopPanelItemOverlay label={t.title} kind="task" /> : null
     }
     if (activeDragId.startsWith('event-')) {
       const ev = events.find(x => x.id === activeDragId.slice('event-'.length))
@@ -413,50 +505,92 @@ export default function AgendaPage() {
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveDragId(null)}>
       <div className="flex flex-col md:flex-row h-full overflow-hidden">
 
-        {/* ── Panel ─────────────────────────────────── */}
-        <div className="md:w-48 shrink-0 border-b md:border-b-0 md:border-r border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex md:flex-col">
+        {/* ── Panel ──────────────────────────────────────────────── */}
+        <div className="md:w-52 shrink-0 border-b md:border-b-0 md:border-r border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col">
 
+          {/* Desktop header */}
           <div className="hidden md:flex items-center gap-2 px-3 py-3 border-b border-gray-100 dark:border-zinc-800">
             <Calendar size={13} className="text-indigo-500 shrink-0" />
             <span className="text-xs text-gray-600 dark:text-zinc-400 capitalize leading-tight">{dateLabel}</span>
           </div>
 
-          {/* Mobile: horizontal scroll */}
-          <div className="md:hidden flex items-center gap-2.5 px-3 py-2.5 overflow-x-auto">
+          {/* Mobile: horizontal scroll strip */}
+          <div className="md:hidden flex items-center gap-2.5 px-3 py-3 overflow-x-auto">
             <span className="text-[11px] text-gray-400 dark:text-zinc-500 shrink-0 capitalize font-medium">{dateLabel}</span>
             {(panelHabits.length > 0 || panelTasks.length > 0) && (
               <span className="text-gray-300 dark:text-zinc-600 shrink-0">·</span>
             )}
-            {panelHabits.map(h => <PanelChip key={h.id} id={h.id} label={h.name} kind="habit" />)}
-            {panelTasks.map(t => <PanelChip key={t.id} id={t.id} label={t.title} kind="task" />)}
+            {panelHabits.map(h => (
+              <MobilePanelItem
+                key={h.id}
+                label={h.name}
+                kind="habit"
+                isSelected={selectedItem?.id === h.id && selectedItem.kind === 'habit'}
+                onSelect={() => toggleMobileSelection(h.id, 'habit', h.name)}
+              />
+            ))}
+            {panelTasks.map(t => (
+              <MobilePanelItem
+                key={t.id}
+                label={t.title}
+                kind="task"
+                isSelected={selectedItem?.id === t.id && selectedItem.kind === 'task'}
+                onSelect={() => toggleMobileSelection(t.id, 'task', t.title)}
+              />
+            ))}
             {panelHabits.length === 0 && panelTasks.length === 0 && (
               <span className="text-[11px] text-indigo-400 shrink-0">Tout planifié ✓</span>
             )}
           </div>
 
-          {/* Desktop: vertical list */}
+          {/* Mobile: banner shown below strip when item selected */}
+          {selectedItem && <SelectionBanner item={selectedItem} onCancel={() => setSelectedItem(null)} />}
+
+          {/* Desktop: draggable item list */}
           <div className="hidden md:flex flex-col gap-2 p-3 flex-1 overflow-y-auto">
             {panelHabits.length > 0 && (
-              <div className="flex flex-col gap-1.5">
-                <p className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-zinc-500 font-semibold">Habitudes</p>
-                {panelHabits.map(h => <PanelChip key={h.id} id={h.id} label={h.name} kind="habit" />)}
+              <div className="flex flex-col gap-1">
+                <p className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-zinc-500 font-semibold flex items-center justify-between px-0.5">
+                  <span>Habitudes</span>
+                  <span className="font-normal normal-case">{panelHabits.length}</span>
+                </p>
+                {panelHabits.map(h => (
+                  <DesktopPanelItem key={h.id} id={h.id} label={h.name} kind="habit" />
+                ))}
               </div>
             )}
             {panelTasks.length > 0 && (
-              <div className="flex flex-col gap-1.5 mt-2">
-                <p className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-zinc-500 font-semibold">Tâches</p>
-                {panelTasks.map(t => <PanelChip key={t.id} id={t.id} label={t.title} kind="task" />)}
+              <div className="flex flex-col gap-1 mt-2">
+                <p className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-zinc-500 font-semibold flex items-center justify-between px-0.5">
+                  <span>Tâches</span>
+                  <span className="font-normal normal-case">{panelTasks.length}</span>
+                </p>
+                {panelTasks.map(t => (
+                  <DesktopPanelItem key={t.id} id={t.id} label={t.title} kind="task" />
+                ))}
               </div>
             )}
             {panelHabits.length === 0 && panelTasks.length === 0 && (
-              <p className="text-xs text-gray-400 dark:text-zinc-500 text-center mt-6">Tout planifié ✓</p>
+              <div className="flex flex-col items-center justify-center flex-1 gap-1.5">
+                <span className="text-xl">✓</span>
+                <p className="text-xs text-gray-400 dark:text-zinc-500 text-center">Tout planifié</p>
+              </div>
             )}
           </div>
         </div>
 
-        {/* ── Grid ──────────────────────────────────── */}
-        <div ref={gridRef} className="flex-1 overflow-y-auto pb-20 md:pb-4">
-          <AgendaGrid events={events} onDelete={deleteEvent} onResize={resizeEvent} />
+        {/* ── Grid scroll container ──────────────────────────────── */}
+        <div
+          ref={gridRef}
+          className="flex-1 overflow-y-auto pb-20 md:pb-4"
+          onClick={handleGridTap}
+        >
+          <AgendaGrid
+            events={events}
+            onDelete={deleteEvent}
+            onResize={resizeEvent}
+            hasSelection={selectedItem !== null}
+          />
         </div>
 
       </div>
