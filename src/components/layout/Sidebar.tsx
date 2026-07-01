@@ -1,9 +1,8 @@
 import { NavLink } from 'react-router-dom'
-import { Calendar, CheckSquare, LayoutDashboard, Layers } from 'lucide-react'
+import { CheckSquare, LayoutDashboard, Layers } from 'lucide-react'
 
 const NAV = [
   { to: '/habits', icon: CheckSquare, label: 'Habitudes' },
-  { to: '/agenda', icon: Calendar, label: 'Agenda' },
   { to: '/kanban', icon: LayoutDashboard, label: 'Tâches' },
 ]
 

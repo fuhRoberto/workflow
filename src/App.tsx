@@ -2,7 +2,6 @@ import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Sidebar from './components/layout/Sidebar'
 import HabitsPage from './pages/HabitsPage'
 import KanbanPage from './pages/KanbanPage'
-import AgendaPage from './pages/AgendaPage'
 
 export default function App() {
   return (
@@ -14,7 +13,6 @@ export default function App() {
             <Route path="/" element={<Navigate to="/habits" replace />} />
             <Route path="/habits" element={<HabitsPage />} />
             <Route path="/kanban" element={<KanbanPage />} />
-            <Route path="/agenda" element={<AgendaPage />} />
           </Routes>
         </main>
       </div>
