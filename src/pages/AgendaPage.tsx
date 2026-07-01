@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import {
-  Calendar, GripVertical, X, Plus,
+  Calendar, GripVertical, X, Plus, Clock,
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
   Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
   Star, Sun, Target, Timer, Utensils, Zap,
@@ -54,6 +54,32 @@ function clamp(val: number, lo: number, hi: number): number { return Math.max(lo
 
 function tinted(hex: string, alpha = '14'): string {
   return /^#[0-9a-fA-F]{6}$/.test(hex) ? `${hex}${alpha}` : hex
+}
+
+function brighten(hex: string): string {
+  return /^#[0-9a-fA-F]{6}$/.test(hex) ? `color-mix(in srgb, ${hex} 60%, white)` : hex
+}
+
+const WEEKDAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+
+function currentWeekDays(): { day: number; isToday: boolean }[] {
+  const now = new Date()
+  const dow = (now.getDay() + 6) % 7 // Mon=0..Sun=6
+  const monday = new Date(now)
+  monday.setDate(now.getDate() - dow)
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday)
+    d.setDate(monday.getDate() + i)
+    return { day: d.getDate(), isToday: d.toDateString() === now.toDateString() }
+  })
+}
+
+function bigDateLabel(): string {
+  const d = new Date()
+  const weekday = d.toLocaleDateString('fr-FR', { weekday: 'long' })
+  const month = d.toLocaleDateString('fr-FR', { month: 'short' })
+  const cap = weekday.charAt(0).toUpperCase() + weekday.slice(1)
+  return `${cap} - ${d.getDate()} ${month} ${d.getFullYear()}`
 }
 
 function habitColor(habit: Habit | undefined, categories: HabitCategory[]): string {
@@ -139,6 +165,12 @@ function fmtDur(min: number): string {
   return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`
 }
 
+function fmtTimeRange(start_at: string, duration: number): string {
+  const start = new Date(start_at)
+  const end = new Date(start.getTime() + duration * 60000)
+  return `${fmtTime(start_at)} – ${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`
+}
+
 async function api<T>(url: string, opts?: RequestInit): Promise<T> {
   const r = await fetch(url, opts)
   if (!r.ok) throw new Error(`${r.status}`)
@@ -151,6 +183,28 @@ function HabitIconGlyph({ name, color, size = 12 }: { name?: string; color: stri
   const Icon = name ? ICON_MAP[name] : undefined
   if (!Icon) return null
   return <Icon size={size} className="shrink-0" style={{ color }} />
+}
+
+// ─── Week strip (mobile, visual only — no navigation) ────────────────────────
+
+function WeekStrip() {
+  const days = currentWeekDays()
+  return (
+    <div className="md:hidden grid grid-cols-7 gap-1 px-3 py-2 border-b border-gray-100 dark:border-zinc-800">
+      {WEEKDAY_LETTERS.map((letter, i) => (
+        <div key={i} className="flex flex-col items-center gap-1">
+          <span className="text-[10px] text-gray-400 dark:text-zinc-500">{letter}</span>
+          <span className={`w-7 h-7 flex items-center justify-center rounded-full text-sm ${
+            days[i].isToday
+              ? 'bg-red-500 text-white font-semibold'
+              : 'text-gray-700 dark:text-zinc-300'
+          }`}>
+            {days[i].day}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 // ─── Selection banner (mobile, tap-to-place instructions) ────────────────────
@@ -324,26 +378,24 @@ function DesktopPanelItemOverlay({ label, color, iconName }: { label: string; co
 // ─── Current time line ────────────────────────────────────────────────────────
 
 function CurrentTimeLine() {
-  const [top, setTop] = useState(() => {
-    const d = new Date()
-    return (d.getHours() - GRID_START) * 60 + d.getMinutes()
-  })
+  const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const id = setInterval(() => {
-      const d = new Date()
-      setTop((d.getHours() - GRID_START) * 60 + d.getMinutes())
-    }, 60000)
+    const id = setInterval(() => setNow(new Date()), 60000)
     return () => clearInterval(id)
   }, [])
-  const h = new Date().getHours()
+  const h = now.getHours()
   if (h < GRID_START || h >= GRID_END) return null
+  const top = (h - GRID_START) * 60 + now.getMinutes()
+  const label = `${String(h).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
   return (
     <div
-      style={{ position: 'absolute', top: `${top}px`, left: 0, right: 0, zIndex: 5 }}
+      style={{ position: 'absolute', top: `${top}px`, left: '-36px', right: 0, zIndex: 5 }}
       className="flex items-center pointer-events-none"
     >
-      <div className="w-2 h-2 rounded-full bg-red-400 dark:bg-red-500 shrink-0 -ml-1" />
-      <div className="flex-1 h-px bg-red-400 dark:bg-red-500" />
+      <span className="w-9 text-center text-[9px] font-semibold text-white bg-red-500 rounded-full py-0.5 shrink-0">
+        {label}
+      </span>
+      <div className="flex-1 h-px bg-red-500" />
     </div>
   )
 }
@@ -397,6 +449,8 @@ function EventBlock({
     setLiveHeight(null)
   }
 
+  const isResizing = liveHeight !== null
+
   return (
     <div
       ref={setNodeRef}
@@ -410,10 +464,10 @@ function EventBlock({
         opacity: isDragging ? 0.3 : 1,
         zIndex: isDragging ? 20 : 1,
         touchAction: 'none',
-        backgroundColor: tinted(color),
-        borderLeftColor: color,
+        backgroundColor: color,
+        borderLeftColor: brighten(color),
       }}
-      className="border border-l-[3px] border-gray-100 dark:border-zinc-800/60 rounded-xl overflow-hidden shadow-sm"
+      className="border-l-[3px] rounded-xl overflow-hidden shadow-sm"
     >
       <div
         {...attributes}
@@ -422,25 +476,26 @@ function EventBlock({
         style={{ height: `${height - 12}px`, overflow: 'hidden' }}
       >
         <div className="flex items-start gap-1">
-          <HabitIconGlyph name={iconName} color={color} size={11} />
-          <span className="text-xs font-semibold text-gray-800 dark:text-zinc-100 leading-tight truncate flex-1">
+          <HabitIconGlyph name={iconName} color="#ffffff" size={11} />
+          <span className="text-xs font-semibold text-white leading-tight truncate flex-1">
             {event.title}
           </span>
           <button
             onPointerDown={e => e.stopPropagation()}
             onClick={e => { e.stopPropagation(); onDelete(event.id) }}
-            className="text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-300 shrink-0"
+            className="text-white/60 hover:text-white shrink-0"
           >
             <X size={10} />
           </button>
         </div>
         {height >= 40 && (
-          <span className="text-[10px] text-gray-500 dark:text-zinc-400 mt-0.5">
-            {fmtTime(event.start_at)} · {fmtDur(height)}
+          <span className="flex items-center gap-1 text-[10px] text-white/80 mt-0.5">
+            <Clock size={9} />
+            {fmtTimeRange(event.start_at, height)}
           </span>
         )}
         {height >= 60 && description && (
-          <span className="text-[10px] text-gray-400 dark:text-zinc-500 mt-0.5 line-clamp-2">
+          <span className="text-[10px] text-white/70 mt-0.5 line-clamp-2">
             {description}
           </span>
         )}
@@ -452,8 +507,14 @@ function EventBlock({
         onPointerUp={endResize}
         onPointerCancel={endResize}
       >
-        <div className="w-8 h-0.5 rounded-full bg-gray-300 dark:bg-zinc-600" />
+        {!isResizing && <div className="w-8 h-0.5 rounded-full bg-white/40" />}
       </div>
+      {isResizing && (
+        <>
+          <div className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-white border-2 shadow" style={{ borderColor: color }} />
+          <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 rounded-full bg-white border-2 shadow" style={{ borderColor: color }} />
+        </>
+      )}
     </div>
   )
 }
@@ -501,10 +562,6 @@ function AgendaGrid({
           <span className="absolute -top-2.5 left-0 w-9 text-right pr-2 text-[10px] text-gray-400 dark:text-zinc-500 select-none leading-none">
             {h}h
           </span>
-          <div
-            style={{ position: 'absolute', top: '30px', left: '36px', right: 0 }}
-            className="border-t border-dashed border-gray-100 dark:border-zinc-800/50"
-          />
         </div>
       ))}
       <div className="absolute top-0 bottom-0 left-9 right-0">
@@ -728,12 +785,12 @@ export default function AgendaPage() {
         <div
           style={{
             height: `${Math.min(ev.duration_minutes, 120)}px`, width: '180px',
-            backgroundColor: tinted(color), borderLeftColor: color,
+            backgroundColor: color, borderLeftColor: brighten(color),
           }}
-          className="rounded-xl border-l-[3px] border border-gray-100 dark:border-zinc-800/60 p-1.5 shadow-lg"
+          className="rounded-xl border-l-[3px] p-1.5 shadow-lg"
         >
-          <span className="text-xs font-semibold text-gray-800 dark:text-zinc-100 truncate block">{ev.title}</span>
-          <span className="text-[10px] text-gray-500 dark:text-zinc-400">{fmtTime(ev.start_at)} · {fmtDur(ev.duration_minutes)}</span>
+          <span className="text-xs font-semibold text-white truncate block">{ev.title}</span>
+          <span className="text-[10px] text-white/80">{fmtTimeRange(ev.start_at, ev.duration_minutes)}</span>
         </div>
       )
     }
@@ -826,6 +883,11 @@ export default function AgendaPage() {
             <Plus size={16} />
           </button>
         </div>
+
+        <WeekStrip />
+        <p className="md:hidden text-center text-sm font-semibold text-gray-800 dark:text-zinc-100 py-2 border-b border-gray-100 dark:border-zinc-800">
+          {bigDateLabel()}
+        </p>
 
         {/* ── Mobile selection banner ────────────────────────────── */}
         {selectedItem && <SelectionBanner item={selectedItem} onCancel={() => setSelectedItem(null)} />}
