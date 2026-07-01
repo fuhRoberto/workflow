@@ -1,11 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
-import { Calendar, GripVertical, X } from 'lucide-react'
+import {
+  Calendar, GripVertical, X, Plus,
+  Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
+  Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
+  Star, Sun, Target, Timer, Utensils, Zap,
+  type LucideIcon,
+} from 'lucide-react'
 import {
   DndContext, DragOverlay, type DragEndEvent, type DragStartEvent,
   useDraggable, useDroppable,
   PointerSensor, useSensors, useSensor,
 } from '@dnd-kit/core'
-import type { Habit, Task } from '../types'
+import type { Habit, HabitCategory, Task, TaskPriority } from '../types'
 
 interface AgendaEvent {
   id: string
@@ -27,11 +33,43 @@ const DEFAULT_DUR = 60
 const TOTAL_HOURS = GRID_END - GRID_START
 const HOURS = Array.from({ length: TOTAL_HOURS }, (_, i) => GRID_START + i)
 
+const DEFAULT_HABIT_COLOR = '#8b5cf6'
+const TASK_PRIORITY_COLOR: Record<TaskPriority, string> = {
+  low: '#3b82f6', medium: '#f59e0b', high: '#ef4444',
+}
+
+// Mirrors ICON_MAP in HabitsPage.tsx — habit.icon stores one of these key names
+const ICON_MAP: Record<string, LucideIcon> = {
+  Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
+  Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
+  Star, Sun, Target, Timer, Utensils, Zap,
+}
+
 // Detect touch device once at load; gates DnD on EventBlocks
 const IS_TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 function snapTo(val: number): number { return Math.round(val / SNAP_MIN) * SNAP_MIN }
 function clamp(val: number, lo: number, hi: number): number { return Math.max(lo, Math.min(hi, val)) }
+
+function tinted(hex: string, alpha = '14'): string {
+  return /^#[0-9a-fA-F]{6}$/.test(hex) ? `${hex}${alpha}` : hex
+}
+
+function habitColor(habit: Habit | undefined, categories: HabitCategory[]): string {
+  if (!habit?.category_id) return DEFAULT_HABIT_COLOR
+  return categories.find(c => c.id === habit.category_id)?.color ?? DEFAULT_HABIT_COLOR
+}
+
+function eventColor(event: AgendaEvent, habits: Habit[], tasks: Task[], categories: HabitCategory[]): string {
+  if (event.habit_id) return habitColor(habits.find(h => h.id === event.habit_id), categories)
+  if (event.task_id) return TASK_PRIORITY_COLOR[tasks.find(t => t.id === event.task_id)?.priority ?? 'medium']
+  return '#6b7280'
+}
+
+function eventIcon(event: AgendaEvent, habits: Habit[]): string | undefined {
+  if (!event.habit_id) return undefined
+  return habits.find(h => h.id === event.habit_id)?.icon
+}
 
 function todayStr(): string {
   const d = new Date()
@@ -67,35 +105,15 @@ async function api<T>(url: string, opts?: RequestInit): Promise<T> {
   return r.json() as Promise<T>
 }
 
-// ─── Mobile panel item (tap-to-select) ───────────────────────────────────────
+// ─── Habit icon glyph (colored, optional) ─────────────────────────────────────
 
-function MobilePanelItem({
-  label, kind, isSelected, onSelect,
-}: {
-  label: string
-  kind: 'habit' | 'task'
-  isSelected: boolean
-  onSelect: () => void
-}) {
-  return (
-    <button
-      onClick={onSelect}
-      className={`flex items-center px-3 py-2.5 rounded-xl text-sm font-medium select-none border transition-all duration-100 shrink-0 ${
-        isSelected
-          ? kind === 'habit'
-            ? 'bg-violet-100 dark:bg-violet-900/60 text-violet-800 dark:text-violet-200 border-violet-400 dark:border-violet-500 ring-2 ring-violet-400/40 scale-95'
-            : 'bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 border-sky-400 dark:border-sky-500 ring-2 ring-sky-400/40 scale-95'
-          : kind === 'habit'
-            ? 'bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-700'
-            : 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-700'
-      }`}
-    >
-      <span className="truncate max-w-[130px]">{label}</span>
-    </button>
-  )
+function HabitIconGlyph({ name, color, size = 12 }: { name?: string; color: string; size?: number }) {
+  const Icon = name ? ICON_MAP[name] : undefined
+  if (!Icon) return null
+  return <Icon size={size} className="shrink-0" style={{ color }} />
 }
 
-// ─── Selection banner (mobile, below strip) ───────────────────────────────────
+// ─── Selection banner (mobile, tap-to-place instructions) ────────────────────
 
 function SelectionBanner({
   item, onCancel,
@@ -118,23 +136,124 @@ function SelectionBanner({
   )
 }
 
+// ─── Mobile picker sheet (floating "+" → bottom sheet) ────────────────────────
+
+function SheetChip({
+  label, iconName, color, onClick,
+}: {
+  label: string
+  iconName?: string
+  color: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      onClick={onClick}
+      style={{ borderLeftColor: color, backgroundColor: tinted(color) }}
+      className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border-l-[3px] text-gray-700 dark:text-zinc-200 active:scale-95 transition-transform"
+    >
+      <HabitIconGlyph name={iconName} color={color} size={13} />
+      <span className="truncate max-w-[160px]">{label}</span>
+    </button>
+  )
+}
+
+function MobilePickerSheet({
+  habitGroups, tasks, onPick, onClose,
+}: {
+  habitGroups: { cat: HabitCategory | null; items: Habit[] }[]
+  tasks: Task[]
+  onPick: (id: string, kind: 'habit' | 'task', label: string) => void
+  onClose: () => void
+}) {
+  const empty = habitGroups.length === 0 && tasks.length === 0
+
+  return (
+    <div
+      className="md:hidden fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end justify-center z-50 modal-overlay"
+      onClick={onClose}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        className="bg-white dark:bg-zinc-900 rounded-t-2xl w-full max-h-[70dvh] flex flex-col shadow-xl modal-sheet"
+      >
+        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800">
+          <span className="text-sm font-semibold text-gray-900 dark:text-zinc-50">Choisir un élément</span>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300">
+            <X size={16} />
+          </button>
+        </div>
+        <div className="overflow-y-auto p-3 flex flex-col gap-3">
+          {habitGroups.map(({ cat, items }) => (
+            <div key={cat?.id ?? 'none'} className="flex flex-col gap-1.5">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-400 dark:text-zinc-500 px-0.5">
+                {cat && <span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: cat.color }} />}
+                {cat?.name ?? 'Habitudes'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {items.map(h => (
+                  <SheetChip
+                    key={h.id}
+                    label={h.name}
+                    iconName={h.icon}
+                    color={cat?.color ?? DEFAULT_HABIT_COLOR}
+                    onClick={() => onPick(h.id, 'habit', h.name)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+          {tasks.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-[11px] font-semibold text-gray-400 dark:text-zinc-500 px-0.5">Tâches</p>
+              <div className="flex flex-wrap gap-2">
+                {tasks.map(t => (
+                  <SheetChip
+                    key={t.id}
+                    label={t.title}
+                    color={TASK_PRIORITY_COLOR[t.priority]}
+                    onClick={() => onPick(t.id, 'task', t.title)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+          {empty && (
+            <p className="text-xs text-indigo-400 text-center py-4">Tout planifié ✓</p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Desktop panel item (full-width draggable row) ────────────────────────────
 
-function DesktopPanelItem({ id, label, kind }: { id: string; label: string; kind: 'habit' | 'task' }) {
+function DesktopPanelItem({
+  id, label, kind, color, iconName,
+}: {
+  id: string
+  label: string
+  kind: 'habit' | 'task'
+  color: string
+  iconName?: string
+}) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `${kind}-${id}` })
   return (
     <div
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      style={{ touchAction: 'none', opacity: isDragging ? 0.3 : 1 }}
-      className={`group flex items-center gap-2 h-10 px-2 rounded-lg cursor-grab active:cursor-grabbing select-none border-l-[3px] bg-white dark:bg-zinc-800/80 hover:bg-gray-50 dark:hover:bg-zinc-700/80 transition-colors ${
-        kind === 'habit'
-          ? 'border-l-violet-400 dark:border-l-violet-500'
-          : 'border-l-sky-400 dark:border-l-sky-500'
-      }`}
+      style={{
+        touchAction: 'none',
+        opacity: isDragging ? 0.3 : 1,
+        borderLeftColor: color,
+        backgroundColor: tinted(color),
+      }}
+      className="group flex items-center gap-2 h-10 px-2 rounded-xl cursor-grab active:cursor-grabbing select-none border-l-[3px] shadow-sm hover:brightness-95 dark:hover:brightness-110 transition-[filter]"
     >
       <GripVertical size={12} className="shrink-0 text-gray-300 dark:text-zinc-600 group-hover:text-gray-400 dark:group-hover:text-zinc-400 transition-colors" />
+      <HabitIconGlyph name={iconName} color={color} />
       <span className="text-sm text-gray-700 dark:text-zinc-300 truncate flex-1">{label}</span>
     </div>
   )
@@ -142,12 +261,14 @@ function DesktopPanelItem({ id, label, kind }: { id: string; label: string; kind
 
 // ─── Desktop panel item drag overlay ─────────────────────────────────────────
 
-function DesktopPanelItemOverlay({ label, kind }: { label: string; kind: 'habit' | 'task' }) {
+function DesktopPanelItemOverlay({ label, color, iconName }: { label: string; color: string; iconName?: string }) {
   return (
-    <div className={`flex items-center gap-2 h-10 px-2 w-48 rounded-lg border-l-[3px] bg-white dark:bg-zinc-800 shadow-xl opacity-95 ${
-      kind === 'habit' ? 'border-l-violet-400' : 'border-l-sky-400'
-    }`}>
+    <div
+      style={{ borderLeftColor: color, backgroundColor: tinted(color) }}
+      className="flex items-center gap-2 h-10 px-2 w-48 rounded-xl border-l-[3px] shadow-xl opacity-95"
+    >
       <GripVertical size={12} className="shrink-0 text-gray-400" />
+      <HabitIconGlyph name={iconName} color={color} />
       <span className="text-sm text-gray-700 dark:text-zinc-300 truncate flex-1">{label}</span>
     </div>
   )
@@ -184,10 +305,14 @@ function CurrentTimeLine() {
 
 function EventBlock({
   event,
+  color,
+  iconName,
   onDelete,
   onResize,
 }: {
   event: AgendaEvent
+  color: string
+  iconName?: string
   onDelete: (id: string) => void
   onResize: (id: string, duration: number) => void
 }) {
@@ -234,8 +359,10 @@ function EventBlock({
         opacity: isDragging ? 0.3 : 1,
         zIndex: isDragging ? 20 : 1,
         touchAction: 'none',
+        backgroundColor: tinted(color),
+        borderLeftColor: color,
       }}
-      className="bg-indigo-100 dark:bg-indigo-900/50 border border-indigo-300 dark:border-indigo-600 rounded-lg overflow-hidden"
+      className="border border-l-[3px] border-gray-100 dark:border-zinc-800/60 rounded-xl overflow-hidden shadow-sm"
     >
       <div
         {...attributes}
@@ -244,19 +371,20 @@ function EventBlock({
         style={{ height: `${height - 12}px`, overflow: 'hidden' }}
       >
         <div className="flex items-start gap-1">
-          <span className="text-xs font-semibold text-indigo-800 dark:text-indigo-200 leading-tight truncate flex-1">
+          <HabitIconGlyph name={iconName} color={color} size={11} />
+          <span className="text-xs font-semibold text-gray-800 dark:text-zinc-100 leading-tight truncate flex-1">
             {event.title}
           </span>
           <button
             onPointerDown={e => e.stopPropagation()}
             onClick={e => { e.stopPropagation(); onDelete(event.id) }}
-            className="text-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-300 shrink-0"
+            className="text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-300 shrink-0"
           >
             <X size={10} />
           </button>
         </div>
         {height >= 40 && (
-          <span className="text-[10px] text-indigo-500 dark:text-indigo-400 mt-0.5">
+          <span className="text-[10px] text-gray-500 dark:text-zinc-400 mt-0.5">
             {fmtTime(event.start_at)} · {fmtDur(height)}
           </span>
         )}
@@ -268,7 +396,7 @@ function EventBlock({
         onPointerUp={endResize}
         onPointerCancel={endResize}
       >
-        <div className="w-8 h-0.5 rounded-full bg-indigo-300 dark:bg-indigo-600" />
+        <div className="w-8 h-0.5 rounded-full bg-gray-300 dark:bg-zinc-600" />
       </div>
     </div>
   )
@@ -277,15 +405,15 @@ function EventBlock({
 // ─── Grid ─────────────────────────────────────────────────────────────────────
 
 function AgendaGrid({
-  events,
-  onDelete,
-  onResize,
-  hasSelection,
+  events, onDelete, onResize, hasSelection, habits, tasks, categories,
 }: {
   events: AgendaEvent[]
   onDelete: (id: string) => void
   onResize: (id: string, dur: number) => void
   hasSelection: boolean
+  habits: Habit[]
+  tasks: Task[]
+  categories: HabitCategory[]
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'agenda-grid' })
 
@@ -325,7 +453,14 @@ function AgendaGrid({
       <div className="absolute top-0 bottom-0 left-9 right-0">
         <CurrentTimeLine />
         {events.map(e => (
-          <EventBlock key={e.id} event={e} onDelete={onDelete} onResize={onResize} />
+          <EventBlock
+            key={e.id}
+            event={e}
+            color={eventColor(e, habits, tasks, categories)}
+            iconName={eventIcon(e, habits)}
+            onDelete={onDelete}
+            onResize={onResize}
+          />
         ))}
       </div>
     </div>
@@ -338,8 +473,10 @@ export default function AgendaPage() {
   const [events, setEvents] = useState<AgendaEvent[]>([])
   const [habits, setHabits] = useState<Habit[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
+  const [categories, setCategories] = useState<HabitCategory[]>([])
   const [loading, setLoading] = useState(true)
   const [activeDragId, setActiveDragId] = useState<string | null>(null)
+  const [isPickerOpen, setIsPickerOpen] = useState(false)
   const [selectedItem, setSelectedItem] = useState<{
     id: string
     kind: 'habit' | 'task'
@@ -358,10 +495,12 @@ export default function AgendaPage() {
       api<{ events: AgendaEvent[] }>(`/api/events?date=${today}`),
       api<{ habits: (Habit & { logs: unknown[] })[] }>('/api/habits'),
       api<{ tasks: Task[] }>('/api/tasks'),
-    ]).then(([ev, ha, ta]) => {
+      api<HabitCategory[]>('/api/habit-categories'),
+    ]).then(([ev, ha, ta, cats]) => {
       setEvents(ev.events)
       setHabits(ha.habits.filter(h => !h.archived_at))
       setTasks(ta.tasks.filter(t => t.column_id !== 'done' && t.column_id !== 'archived'))
+      setCategories(cats)
     }).finally(() => setLoading(false))
   }, [today])
 
@@ -393,8 +532,9 @@ export default function AgendaPage() {
     setSelectedItem(null)
   }
 
-  function toggleMobileSelection(id: string, kind: 'habit' | 'task', label: string) {
-    setSelectedItem(prev => prev?.id === id && prev.kind === kind ? null : { id, kind, label })
+  function pickFromSheet(id: string, kind: 'habit' | 'task', label: string) {
+    setSelectedItem({ id, kind, label })
+    setIsPickerOpen(false)
   }
 
   function handleDragStart(e: DragStartEvent) {
@@ -463,6 +603,11 @@ export default function AgendaPage() {
   const panelHabits = habits.filter(h => !scheduledHabitIds.has(h.id))
   const panelTasks = tasks.filter(t => !scheduledTaskIds.has(t.id))
 
+  const habitGroups = [
+    ...categories.map(cat => ({ cat, items: panelHabits.filter(h => h.category_id === cat.id) })),
+    { cat: null, items: panelHabits.filter(h => !categories.some(c => c.id === h.category_id)) },
+  ].filter(g => g.items.length > 0)
+
   const dateLabel = new Date().toLocaleDateString('fr-FR', {
     weekday: 'long', day: 'numeric', month: 'long',
   })
@@ -471,22 +616,26 @@ export default function AgendaPage() {
     if (!activeDragId) return null
     if (activeDragId.startsWith('habit-')) {
       const h = habits.find(x => x.id === activeDragId.slice('habit-'.length))
-      return h ? <DesktopPanelItemOverlay label={h.name} kind="habit" /> : null
+      return h ? <DesktopPanelItemOverlay label={h.name} iconName={h.icon} color={habitColor(h, categories)} /> : null
     }
     if (activeDragId.startsWith('task-')) {
       const t = tasks.find(x => x.id === activeDragId.slice('task-'.length))
-      return t ? <DesktopPanelItemOverlay label={t.title} kind="task" /> : null
+      return t ? <DesktopPanelItemOverlay label={t.title} color={TASK_PRIORITY_COLOR[t.priority]} /> : null
     }
     if (activeDragId.startsWith('event-')) {
       const ev = events.find(x => x.id === activeDragId.slice('event-'.length))
       if (!ev) return null
+      const color = eventColor(ev, habits, tasks, categories)
       return (
         <div
-          style={{ height: `${Math.min(ev.duration_minutes, 120)}px`, width: '180px' }}
-          className="bg-indigo-100 dark:bg-indigo-900/50 border border-indigo-300 dark:border-indigo-600 rounded-lg p-1.5 shadow-lg"
+          style={{
+            height: `${Math.min(ev.duration_minutes, 120)}px`, width: '180px',
+            backgroundColor: tinted(color), borderLeftColor: color,
+          }}
+          className="rounded-xl border-l-[3px] border border-gray-100 dark:border-zinc-800/60 p-1.5 shadow-lg"
         >
-          <span className="text-xs font-semibold text-indigo-800 dark:text-indigo-200 truncate block">{ev.title}</span>
-          <span className="text-[10px] text-indigo-500 dark:text-indigo-400">{fmtTime(ev.start_at)} · {fmtDur(ev.duration_minutes)}</span>
+          <span className="text-xs font-semibold text-gray-800 dark:text-zinc-100 truncate block">{ev.title}</span>
+          <span className="text-[10px] text-gray-500 dark:text-zinc-400">{fmtTime(ev.start_at)} · {fmtDur(ev.duration_minutes)}</span>
         </div>
       )
     }
@@ -503,59 +652,37 @@ export default function AgendaPage() {
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveDragId(null)}>
-      <div className="flex flex-col md:flex-row h-full overflow-hidden">
+      <div className="flex flex-col md:flex-row h-full overflow-hidden relative">
 
-        {/* ── Panel ──────────────────────────────────────────────── */}
-        <div className="md:w-52 shrink-0 border-b md:border-b-0 md:border-r border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-col">
-
-          {/* Desktop header */}
-          <div className="hidden md:flex items-center gap-2 px-3 py-3 border-b border-gray-100 dark:border-zinc-800">
+        {/* ── Desktop panel ──────────────────────────────────────── */}
+        <div className="hidden md:flex md:w-52 shrink-0 border-r border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex-col">
+          <div className="flex items-center gap-2 px-3 py-3 border-b border-gray-100 dark:border-zinc-800">
             <Calendar size={13} className="text-indigo-500 shrink-0" />
             <span className="text-xs text-gray-600 dark:text-zinc-400 capitalize leading-tight">{dateLabel}</span>
           </div>
 
-          {/* Mobile: horizontal scroll strip */}
-          <div className="md:hidden flex items-center gap-2.5 px-3 py-3 overflow-x-auto">
-            <span className="text-[11px] text-gray-400 dark:text-zinc-500 shrink-0 capitalize font-medium">{dateLabel}</span>
-            {(panelHabits.length > 0 || panelTasks.length > 0) && (
-              <span className="text-gray-300 dark:text-zinc-600 shrink-0">·</span>
-            )}
-            {panelHabits.map(h => (
-              <MobilePanelItem
-                key={h.id}
-                label={h.name}
-                kind="habit"
-                isSelected={selectedItem?.id === h.id && selectedItem.kind === 'habit'}
-                onSelect={() => toggleMobileSelection(h.id, 'habit', h.name)}
-              />
-            ))}
-            {panelTasks.map(t => (
-              <MobilePanelItem
-                key={t.id}
-                label={t.title}
-                kind="task"
-                isSelected={selectedItem?.id === t.id && selectedItem.kind === 'task'}
-                onSelect={() => toggleMobileSelection(t.id, 'task', t.title)}
-              />
-            ))}
-            {panelHabits.length === 0 && panelTasks.length === 0 && (
-              <span className="text-[11px] text-indigo-400 shrink-0">Tout planifié ✓</span>
-            )}
-          </div>
-
-          {/* Mobile: banner shown below strip when item selected */}
-          {selectedItem && <SelectionBanner item={selectedItem} onCancel={() => setSelectedItem(null)} />}
-
-          {/* Desktop: draggable item list */}
-          <div className="hidden md:flex flex-col gap-2 p-3 flex-1 overflow-y-auto">
+          <div className="flex flex-col gap-2 p-3 flex-1 overflow-y-auto">
             {panelHabits.length > 0 && (
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-2">
                 <p className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-zinc-500 font-semibold flex items-center justify-between px-0.5">
                   <span>Habitudes</span>
                   <span className="font-normal normal-case">{panelHabits.length}</span>
                 </p>
-                {panelHabits.map(h => (
-                  <DesktopPanelItem key={h.id} id={h.id} label={h.name} kind="habit" />
+                {habitGroups.map(({ cat, items }) => (
+                  <div key={cat?.id ?? 'none'} className="flex flex-col gap-1">
+                    {cat && (
+                      <p className="flex items-center gap-1.5 text-[10px] text-gray-400 dark:text-zinc-500 px-0.5">
+                        <span className="w-1.5 h-1.5 rounded-full flex-none" style={{ backgroundColor: cat.color }} />
+                        {cat.name}
+                      </p>
+                    )}
+                    {items.map(h => (
+                      <DesktopPanelItem
+                        key={h.id} id={h.id} label={h.name} kind="habit"
+                        color={habitColor(h, categories)} iconName={h.icon}
+                      />
+                    ))}
+                  </div>
                 ))}
               </div>
             )}
@@ -566,7 +693,10 @@ export default function AgendaPage() {
                   <span className="font-normal normal-case">{panelTasks.length}</span>
                 </p>
                 {panelTasks.map(t => (
-                  <DesktopPanelItem key={t.id} id={t.id} label={t.title} kind="task" />
+                  <DesktopPanelItem
+                    key={t.id} id={t.id} label={t.title} kind="task"
+                    color={TASK_PRIORITY_COLOR[t.priority]}
+                  />
                 ))}
               </div>
             )}
@@ -579,6 +709,15 @@ export default function AgendaPage() {
           </div>
         </div>
 
+        {/* ── Mobile date bar ────────────────────────────────────── */}
+        <div className="md:hidden flex items-center gap-2 px-3 py-2.5 border-b border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <Calendar size={13} className="text-indigo-500 shrink-0" />
+          <span className="text-xs text-gray-600 dark:text-zinc-400 capitalize">{dateLabel}</span>
+        </div>
+
+        {/* ── Mobile selection banner ────────────────────────────── */}
+        {selectedItem && <SelectionBanner item={selectedItem} onCancel={() => setSelectedItem(null)} />}
+
         {/* ── Grid scroll container ──────────────────────────────── */}
         <div
           ref={gridRef}
@@ -590,8 +729,28 @@ export default function AgendaPage() {
             onDelete={deleteEvent}
             onResize={resizeEvent}
             hasSelection={selectedItem !== null}
+            habits={habits}
+            tasks={tasks}
+            categories={categories}
           />
         </div>
+
+        {/* ── Mobile FAB ──────────────────────────────────────────── */}
+        <button
+          onClick={() => setIsPickerOpen(true)}
+          className="md:hidden fixed bottom-20 right-4 z-30 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <Plus size={24} />
+        </button>
+
+        {isPickerOpen && (
+          <MobilePickerSheet
+            habitGroups={habitGroups}
+            tasks={panelTasks}
+            onPick={pickFromSheet}
+            onClose={() => setIsPickerOpen(false)}
+          />
+        )}
 
       </div>
 
