@@ -1344,7 +1344,7 @@ export default function HabitsPage() {
           style={{ position: 'fixed', top: habitContextMenu.y, left: habitContextMenu.x }}
           className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px] context-menu-in">
           <button
-            className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+            className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 focus:outline-none focus-visible:bg-gray-50 dark:focus-visible:bg-zinc-800 transition-colors"
             onClick={() => { setEditingHabit(null); setFormOpen(true); setHabitContextMenu(null) }}>
             Nouvelle habitude
           </button>
@@ -1353,7 +1353,7 @@ export default function HabitsPage() {
             return habit ? (
               <>
                 <button
-                  className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+                  className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 focus:outline-none focus-visible:bg-gray-50 dark:focus-visible:bg-zinc-800 transition-colors"
                   onClick={() => { setEditingHabit(habit); setFormOpen(true); setHabitContextMenu(null) }}>
                   Modifier
                 </button>
