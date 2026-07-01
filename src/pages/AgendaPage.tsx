@@ -28,7 +28,7 @@ interface AgendaEvent {
 const HOUR_HEIGHT = 60   // 1px = 1 min
 const GRID_START = 9
 const GRID_END = 23
-const SNAP_MIN = 30
+const SNAP_MIN = 15
 const DEFAULT_DUR = 60
 const TOTAL_HOURS = GRID_END - GRID_START
 const HOURS = Array.from({ length: TOTAL_HOURS }, (_, i) => GRID_START + i)
@@ -450,6 +450,7 @@ function EventBlock({
   }
 
   const isResizing = liveHeight !== null
+  const fullWidth = isDragging || isResizing
 
   return (
     <div
@@ -459,8 +460,8 @@ function EventBlock({
         position: 'absolute',
         top: `${top}px`,
         height: `${height}px`,
-        left: `calc(${(col / cols) * 100}% + 2px)`,
-        width: `calc(${100 / cols}% - 4px)`,
+        left: fullWidth ? '2px' : `calc(${(col / cols) * 100}% + 2px)`,
+        width: fullWidth ? 'calc(100% - 4px)' : `calc(${100 / cols}% - 4px)`,
         opacity: isDragging ? 0.3 : 1,
         zIndex: isDragging ? 20 : 1,
         touchAction: 'none',
@@ -562,6 +563,15 @@ function AgendaGrid({
           <span className="absolute -top-2.5 left-0 w-9 text-right pr-2 text-[10px] text-gray-400 dark:text-zinc-500 select-none leading-none">
             {h}h
           </span>
+          {[15, 30].map(m => (
+            <span
+              key={m}
+              style={{ position: 'absolute', top: `${m - 5}px`, left: 0 }}
+              className="w-9 text-right pr-2 text-[9px] text-gray-300 dark:text-zinc-600 select-none leading-none"
+            >
+              :{m}
+            </span>
+          ))}
         </div>
       ))}
       <div className="absolute top-0 bottom-0 left-9 right-0">
@@ -871,11 +881,7 @@ export default function AgendaPage() {
         </div>
 
         {/* ── Mobile date bar ────────────────────────────────────── */}
-        <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2.5 border-b border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <div className="flex items-center gap-2">
-            <Calendar size={13} className="text-indigo-500 shrink-0" />
-            <span className="text-xs text-gray-600 dark:text-zinc-400 capitalize">{dateLabel}</span>
-          </div>
+        <div className="md:hidden flex items-center justify-end px-3 py-2.5 border-b border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900">
           <button
             onClick={() => setIsPickerOpen(true)}
             className="w-8 h-8 rounded-full bg-indigo-600 text-white shadow-sm flex items-center justify-center active:scale-95 transition-transform shrink-0"
