@@ -7,7 +7,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import {
-  DndContext, DragOverlay, type DragEndEvent, type DragStartEvent,
+  DndContext, DragOverlay, type DragEndEvent, type DragStartEvent, type DragMoveEvent,
   useDraggable, useDroppable,
   MouseSensor, TouchSensor, useSensors, useSensor,
 } from '@dnd-kit/core'
@@ -228,7 +228,7 @@ function MobilePickerSheet({
             <div key={cat?.id ?? 'none'} className="flex flex-col gap-1.5">
               <p className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-400 dark:text-zinc-500 px-0.5">
                 {cat && <span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: cat.color }} />}
-                {cat?.name ?? 'Habitudes'}
+                {cat?.name ?? 'Sans catégorie'}
               </p>
               <div className="flex flex-wrap gap-2">
                 {items.map(h => (
@@ -386,7 +386,8 @@ function EventBlock({
   function moveResize(e: React.PointerEvent) {
     if (!resizeRef.current) return
     const delta = e.clientY - resizeRef.current.startY
-    setLiveHeight(Math.max(SNAP_MIN, snapTo(resizeRef.current.startDur + delta)))
+    const maxDur = TOTAL_HOURS * 60 - top
+    setLiveHeight(clamp(snapTo(resizeRef.current.startDur + delta), SNAP_MIN, maxDur))
   }
 
   function endResize(_e: React.PointerEvent) {
@@ -460,7 +461,7 @@ function EventBlock({
 // ─── Grid ─────────────────────────────────────────────────────────────────────
 
 function AgendaGrid({
-  events, onDelete, onResize, hasSelection, habits, tasks, categories,
+  events, onDelete, onResize, hasSelection, habits, tasks, categories, dragPreview,
 }: {
   events: AgendaEvent[]
   onDelete: (id: string) => void
@@ -469,6 +470,7 @@ function AgendaGrid({
   habits: Habit[]
   tasks: Task[]
   categories: HabitCategory[]
+  dragPreview: { top: number; duration: number; label: string } | null
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'agenda-grid' })
 
@@ -507,6 +509,14 @@ function AgendaGrid({
       ))}
       <div className="absolute top-0 bottom-0 left-9 right-0">
         <CurrentTimeLine />
+        {dragPreview && (
+          <div
+            style={{ position: 'absolute', top: `${dragPreview.top}px`, height: `${dragPreview.duration}px`, left: 0, right: 0, zIndex: 10 }}
+            className="border-2 border-dashed border-indigo-400 dark:border-indigo-500 rounded-xl bg-indigo-50/50 dark:bg-indigo-500/10 pointer-events-none flex items-start p-1.5"
+          >
+            <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">{dragPreview.label}</span>
+          </div>
+        )}
         {layoutEvents(events).map(({ event: e, col, cols }) => (
           <EventBlock
             key={e.id}
@@ -534,6 +544,7 @@ export default function AgendaPage() {
   const [categories, setCategories] = useState<HabitCategory[]>([])
   const [loading, setLoading] = useState(true)
   const [activeDragId, setActiveDragId] = useState<string | null>(null)
+  const [dragPreview, setDragPreview] = useState<{ top: number; duration: number; label: string } | null>(null)
   const [isPickerOpen, setIsPickerOpen] = useState(false)
   const [selectedItem, setSelectedItem] = useState<{
     id: string
@@ -600,27 +611,54 @@ export default function AgendaPage() {
     setActiveDragId(String(e.active.id))
   }
 
-  async function handleDragEnd(e: DragEndEvent) {
-    setActiveDragId(null)
-    const { active, over, delta } = e
-    if (!over || over.id !== 'agenda-grid' || !gridRef.current) return
-
-    // Use pointer position (activator + delta) — element rect is wrong for cross-container drags
+  // Pointer position (activator + delta) — element rect is wrong for cross-container drags
+  function dropYFromEvent(e: { delta: { x: number; y: number }; activatorEvent: Event }): number | null {
+    if (!gridRef.current) return null
     const ae = e.activatorEvent
     const startY = 'changedTouches' in ae
       ? (ae as TouchEvent).changedTouches[0].clientY
       : (ae as MouseEvent).clientY
-    const finalClientY = startY + delta.y
-
+    const finalClientY = startY + e.delta.y
     const gridRect = gridRef.current.getBoundingClientRect()
-    const scrollTop = gridRef.current.scrollTop
-    const dropY = finalClientY - gridRect.top + scrollTop
-    const snappedMin = clamp(snapTo(dropY), 0, TOTAL_HOURS * 60 - DEFAULT_DUR)
-    const start_at = minsToStartAt(today, snappedMin)
+    return finalClientY - gridRect.top + gridRef.current.scrollTop
+  }
+
+  // Live preview while dragging — shows exactly where the item will land
+  function handleDragMove(e: DragMoveEvent) {
+    const { active, over } = e
+    if (!over || over.id !== 'agenda-grid') { setDragPreview(null); return }
+    const activeId = String(active.id)
+    let duration = DEFAULT_DUR
+    if (activeId.startsWith('event-')) {
+      duration = events.find(ev => ev.id === activeId.slice('event-'.length))?.duration_minutes ?? DEFAULT_DUR
+    } else if (!activeId.startsWith('habit-') && !activeId.startsWith('task-')) {
+      setDragPreview(null)
+      return
+    }
+    const dropY = dropYFromEvent(e)
+    if (dropY === null) { setDragPreview(null); return }
+    const snappedMin = clamp(snapTo(dropY), 0, TOTAL_HOURS * 60 - duration)
+    setDragPreview({
+      top: snappedMin,
+      duration,
+      label: `${fmtTime(minsToStartAt(today, snappedMin))} · ${fmtDur(duration)}`,
+    })
+  }
+
+  async function handleDragEnd(e: DragEndEvent) {
+    setActiveDragId(null)
+    setDragPreview(null)
+    const { active, over } = e
+    if (!over || over.id !== 'agenda-grid') return
+    const dropY = dropYFromEvent(e)
+    if (dropY === null) return
     const activeId = String(active.id)
 
     if (activeId.startsWith('event-')) {
       const eventId = activeId.slice('event-'.length)
+      const duration = events.find(ev => ev.id === eventId)?.duration_minutes ?? DEFAULT_DUR
+      const snappedMin = clamp(snapTo(dropY), 0, TOTAL_HOURS * 60 - duration)
+      const start_at = minsToStartAt(today, snappedMin)
       setEvents(prev => prev.map(ev => ev.id === eventId ? { ...ev, start_at } : ev))
       try {
         const { event: updated } = await api<{ event: AgendaEvent }>(`/api/events/${eventId}`, {
@@ -633,6 +671,7 @@ export default function AgendaPage() {
       return
     }
 
+    const snappedMin = clamp(snapTo(dropY), 0, TOTAL_HOURS * 60 - DEFAULT_DUR)
     const isHabit = activeId.startsWith('habit-')
     const sourceId = activeId.slice(isHabit ? 'habit-'.length : 'task-'.length)
     const title = isHabit
@@ -710,7 +749,13 @@ export default function AgendaPage() {
   }
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveDragId(null)}>
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragMove={handleDragMove}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => { setActiveDragId(null); setDragPreview(null) }}
+    >
       <div className="flex flex-col md:flex-row h-full overflow-hidden relative">
 
         {/* ── Desktop panel ──────────────────────────────────────── */}
@@ -769,9 +814,17 @@ export default function AgendaPage() {
         </div>
 
         {/* ── Mobile date bar ────────────────────────────────────── */}
-        <div className="md:hidden flex items-center gap-2 px-3 py-2.5 border-b border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <Calendar size={13} className="text-indigo-500 shrink-0" />
-          <span className="text-xs text-gray-600 dark:text-zinc-400 capitalize">{dateLabel}</span>
+        <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2.5 border-b border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <div className="flex items-center gap-2">
+            <Calendar size={13} className="text-indigo-500 shrink-0" />
+            <span className="text-xs text-gray-600 dark:text-zinc-400 capitalize">{dateLabel}</span>
+          </div>
+          <button
+            onClick={() => setIsPickerOpen(true)}
+            className="w-8 h-8 rounded-full bg-indigo-600 text-white shadow-sm flex items-center justify-center active:scale-95 transition-transform shrink-0"
+          >
+            <Plus size={16} />
+          </button>
         </div>
 
         {/* ── Mobile selection banner ────────────────────────────── */}
@@ -791,16 +844,9 @@ export default function AgendaPage() {
             habits={habits}
             tasks={tasks}
             categories={categories}
+            dragPreview={dragPreview}
           />
         </div>
-
-        {/* ── Mobile FAB ──────────────────────────────────────────── */}
-        <button
-          onClick={() => setIsPickerOpen(true)}
-          className="md:hidden fixed bottom-20 right-4 z-30 w-14 h-14 rounded-full bg-indigo-600 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
-        >
-          <Plus size={24} />
-        </button>
 
         {isPickerOpen && (
           <MobilePickerSheet
