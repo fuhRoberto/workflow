@@ -9,7 +9,7 @@ import {
 import {
   DndContext, DragOverlay, type DragEndEvent, type DragStartEvent,
   useDraggable, useDroppable,
-  PointerSensor, useSensors, useSensor,
+  MouseSensor, TouchSensor, useSensors, useSensor,
 } from '@dnd-kit/core'
 import type { Habit, HabitCategory, Task, TaskPriority } from '../types'
 
@@ -26,7 +26,7 @@ interface AgendaEvent {
 }
 
 const HOUR_HEIGHT = 60   // 1px = 1 min
-const GRID_START = 8
+const GRID_START = 9
 const GRID_END = 23
 const SNAP_MIN = 30
 const DEFAULT_DUR = 60
@@ -37,6 +37,10 @@ const DEFAULT_HABIT_COLOR = '#8b5cf6'
 const TASK_PRIORITY_COLOR: Record<TaskPriority, string> = {
   low: '#3b82f6', medium: '#f59e0b', high: '#ef4444',
 }
+const PRIORITY_ORDER: TaskPriority[] = ['high', 'medium', 'low']
+const PRIORITY_LABELS: Record<TaskPriority, string> = {
+  high: 'Priorité haute', medium: 'Priorité moyenne', low: 'Priorité basse',
+}
 
 // Mirrors ICON_MAP in HabitsPage.tsx — habit.icon stores one of these key names
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -44,9 +48,6 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
   Star, Sun, Target, Timer, Utensils, Zap,
 }
-
-// Detect touch device once at load; gates DnD on EventBlocks
-const IS_TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 function snapTo(val: number): number { return Math.round(val / SNAP_MIN) * SNAP_MIN }
 function clamp(val: number, lo: number, hi: number): number { return Math.max(lo, Math.min(hi, val)) }
@@ -69,6 +70,45 @@ function eventColor(event: AgendaEvent, habits: Habit[], tasks: Task[], categori
 function eventIcon(event: AgendaEvent, habits: Habit[]): string | undefined {
   if (!event.habit_id) return undefined
   return habits.find(h => h.id === event.habit_id)?.icon
+}
+
+function eventDescription(event: AgendaEvent, tasks: Task[]): string | undefined {
+  if (!event.task_id) return undefined
+  return tasks.find(t => t.id === event.task_id)?.description
+}
+
+// Sweep-line column packing so overlapping events split width instead of stacking
+function layoutEvents(events: AgendaEvent[]): { event: AgendaEvent; col: number; cols: number }[] {
+  const sorted = [...events].sort((a, b) => eventTopPx(a.start_at) - eventTopPx(b.start_at))
+  const placed: { event: AgendaEvent; col: number; cols: number }[] = []
+  let cluster: { event: AgendaEvent; col: number; cols: number }[] = []
+  let clusterEnd = -Infinity
+  const colEnds: number[] = []
+
+  function flushCluster() {
+    if (cluster.length === 0) return
+    const maxCols = Math.max(...cluster.map(p => p.col)) + 1
+    cluster.forEach(p => { p.cols = maxCols })
+    placed.push(...cluster)
+    cluster = []
+  }
+
+  for (const event of sorted) {
+    const start = eventTopPx(event.start_at)
+    const end = start + event.duration_minutes
+    if (start >= clusterEnd) {
+      flushCluster()
+      colEnds.length = 0
+      clusterEnd = -Infinity
+    }
+    let col = 0
+    while (colEnds[col] !== undefined && colEnds[col] > start) col++
+    colEnds[col] = end
+    cluster.push({ event, col, cols: 1 })
+    clusterEnd = Math.max(clusterEnd, end)
+  }
+  flushCluster()
+  return placed
 }
 
 function todayStr(): string {
@@ -203,21 +243,28 @@ function MobilePickerSheet({
               </div>
             </div>
           ))}
-          {tasks.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <p className="text-[11px] font-semibold text-gray-400 dark:text-zinc-500 px-0.5">Tâches</p>
-              <div className="flex flex-wrap gap-2">
-                {tasks.map(t => (
-                  <SheetChip
-                    key={t.id}
-                    label={t.title}
-                    color={TASK_PRIORITY_COLOR[t.priority]}
-                    onClick={() => onPick(t.id, 'task', t.title)}
-                  />
-                ))}
+          {PRIORITY_ORDER.map(priority => {
+            const items = tasks.filter(t => t.priority === priority)
+            if (items.length === 0) return null
+            return (
+              <div key={priority} className="flex flex-col gap-1.5">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-400 dark:text-zinc-500 px-0.5">
+                  <span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: TASK_PRIORITY_COLOR[priority] }} />
+                  {PRIORITY_LABELS[priority]}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {items.map(t => (
+                    <SheetChip
+                      key={t.id}
+                      label={t.title}
+                      color={TASK_PRIORITY_COLOR[t.priority]}
+                      onClick={() => onPick(t.id, 'task', t.title)}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )
+          })}
           {empty && (
             <p className="text-xs text-indigo-400 text-center py-4">Tout planifié ✓</p>
           )}
@@ -307,19 +354,22 @@ function EventBlock({
   event,
   color,
   iconName,
+  description,
+  col,
+  cols,
   onDelete,
   onResize,
 }: {
   event: AgendaEvent
   color: string
   iconName?: string
+  description?: string
+  col: number
+  cols: number
   onDelete: (id: string) => void
   onResize: (id: string, duration: number) => void
 }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `event-${event.id}`,
-    disabled: IS_TOUCH,   // mobile: no drag; tap-to-place handles placement
-  })
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `event-${event.id}` })
   const [liveHeight, setLiveHeight] = useState<number | null>(null)
   const resizeRef = useRef<{ startY: number; startDur: number } | null>(null)
 
@@ -354,8 +404,8 @@ function EventBlock({
         position: 'absolute',
         top: `${top}px`,
         height: `${height}px`,
-        left: '2px',
-        right: '2px',
+        left: `calc(${(col / cols) * 100}% + 2px)`,
+        width: `calc(${100 / cols}% - 4px)`,
         opacity: isDragging ? 0.3 : 1,
         zIndex: isDragging ? 20 : 1,
         touchAction: 'none',
@@ -386,6 +436,11 @@ function EventBlock({
         {height >= 40 && (
           <span className="text-[10px] text-gray-500 dark:text-zinc-400 mt-0.5">
             {fmtTime(event.start_at)} · {fmtDur(height)}
+          </span>
+        )}
+        {height >= 60 && description && (
+          <span className="text-[10px] text-gray-400 dark:text-zinc-500 mt-0.5 line-clamp-2">
+            {description}
           </span>
         )}
       </div>
@@ -452,12 +507,15 @@ function AgendaGrid({
       ))}
       <div className="absolute top-0 bottom-0 left-9 right-0">
         <CurrentTimeLine />
-        {events.map(e => (
+        {layoutEvents(events).map(({ event: e, col, cols }) => (
           <EventBlock
             key={e.id}
             event={e}
             color={eventColor(e, habits, tasks, categories)}
             iconName={eventIcon(e, habits)}
+            description={eventDescription(e, tasks)}
+            col={col}
+            cols={cols}
             onDelete={onDelete}
             onResize={onResize}
           />
@@ -485,9 +543,10 @@ export default function AgendaPage() {
   const gridRef = useRef<HTMLDivElement>(null)
   const today = todayStr()
 
-  // PointerSensor only — TouchSensor removed; mobile uses tap-to-place
+  // Mouse: instant drag. Touch: long-press (250ms) so scroll still works — mirrors HabitsPage.tsx
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
   )
 
   useEffect(() => {
