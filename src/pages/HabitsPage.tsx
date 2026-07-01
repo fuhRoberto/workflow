@@ -1191,7 +1191,9 @@ export default function HabitsPage() {
     .sort((a, b) => a.position - b.position)
 
   if (loading) return (
-    <div className="flex items-center justify-center h-64 text-sm text-gray-400">Chargement…</div>
+    <div className="flex items-center justify-center h-full">
+      <div className="w-8 h-8 border-2 border-gray-200 dark:border-zinc-700 border-t-indigo-500 rounded-full animate-spin" />
+    </div>
   )
 
   return (
@@ -1342,7 +1344,7 @@ export default function HabitsPage() {
       {habitContextMenu && (
         <div
           style={{ position: 'fixed', top: habitContextMenu.y, left: habitContextMenu.x }}
-          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl py-1 min-w-[160px] context-menu-in">
+          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl overflow-hidden min-w-[160px] context-menu-in">
           <button
             className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 select-none hover:bg-gray-50 dark:hover:bg-zinc-800 focus:outline-none focus-visible:bg-gray-50 dark:focus-visible:bg-zinc-800 transition-colors"
             onClick={() => { setEditingHabit(null); setFormOpen(true); setHabitContextMenu(null) }}>

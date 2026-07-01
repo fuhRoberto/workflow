@@ -906,7 +906,9 @@ export default function KanbanPage() {
   }
 
   if (loading) return (
-    <div className="flex items-center justify-center h-64 text-sm text-gray-400">Chargement…</div>
+    <div className="flex items-center justify-center h-full">
+      <div className="w-8 h-8 border-2 border-gray-200 dark:border-zinc-700 border-t-indigo-500 rounded-full animate-spin" />
+    </div>
   )
 
   return (
