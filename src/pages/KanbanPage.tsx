@@ -590,7 +590,7 @@ function Column({
   })
 
   return (
-    <div className={`flex flex-col rounded-xl w-full md:landscape:min-w-[260px] md:landscape:w-[260px] md:landscape:shrink-0 transition-all
+    <div className={`flex flex-col rounded-xl w-full md:min-w-[260px] md:w-[260px] md:shrink-0 transition-all
       ${isOver ? 'ring-2 ring-[#6366f1]/30' : ''}`}
       ref={setNodeRef}
       data-column-id={col.id}>
@@ -946,7 +946,7 @@ export default function KanbanPage() {
         <div className="bg-red-50 text-red-600 text-sm p-3 mx-4 mt-3 rounded-lg">{error}</div>
       )}
 
-      <div className="flex-1 overflow-x-auto overflow-y-auto">
+      <div className="flex-1 overflow-x-auto overflow-y-auto scrollbar-none">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCorners}
@@ -954,7 +954,7 @@ export default function KanbanPage() {
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
-          <div className="flex flex-col md:landscape:flex-row gap-4 p-4 pb-24 md:pb-4 items-start min-h-full mx-auto max-w-screen-xl md:landscape:justify-center">
+          <div className="flex flex-col md:flex-row gap-4 p-4 pb-24 md:pb-4 items-start min-h-full mx-auto max-w-screen-xl md:justify-center">
             {COLUMNS.map(col => (
               <Column
                 key={col.id}
