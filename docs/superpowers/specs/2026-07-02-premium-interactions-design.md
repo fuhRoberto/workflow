@@ -18,31 +18,25 @@ The app is functionally complete but reacts "flatly" — state changes (add/remo
 
 ## Approach
 
-Add **`motion`** (Framer Motion's successor, ~18kb gzip) as a new dependency. It coexists with `@dnd-kit`:
-- `@dnd-kit` keeps handling drag mechanics (pointer/touch sensors, collision detection) — unchanged.
-- `motion` layers on top for spring physics CSS can't do well: interruptible springs, `layout` animations (siblings glide when a card/habit is added/removed/reordered), and `AnimatePresence` for enter/exit.
-- Both work identically on touch and mouse — no separate code paths.
+**Revised after implementation investigation (no new dependency).** Both `SortableTaskCard` (Kanban) and `SortableHabitCard` (Habits) apply dnd-kit's own `transform`/`transition` via inline `style` on the sortable node (`src/pages/KanbanPage.tsx:557-563`, `src/pages/HabitsPage.tsx:648-657`). A library like Motion composes `transform` itself for `whileTap`/`layout`, which would overwrite or fight that inline style on the exact elements meant to be animated — directly risking the "don't break the application" constraint. It's also mostly redundant: dnd-kit's own `transition` already animates sibling displacement during a drag (to verify empirically, not assumed), and the codebase's existing bounce curves (`cubic-bezier(0.34,1.56,0.64,1)`, `cubic-bezier(0.16,1,0.3,1)`) are visually indistinguishable from a spring for discrete (non-gesture) interactions.
 
-Existing CSS keyframes (`modal-*`, `count-pop`, `menu-scale-in` in `src/index.css`) are left untouched — already well-tuned and non-interruptible, no benefit from Motion.
+Two properties make this safe to do in pure CSS:
+- dnd-kit only writes an inline `transform` while an item is actively being dragged (`CSS.Transform.toString(null)` is `undefined` at rest) — so CSS-driven `transform` (via `:active` or `@keyframes`) on the same element is conflict-free at every moment except mid-drag, and add/delete/tap never co-occur with a drag in this app's UX.
+- Exit animation (the one thing pure CSS can't do alone, since React unmounts synchronously) is handled with a small manual `exitingIds` state + `setTimeout`, not a library.
 
-## Changes
+### Changes
 
-### Shared
-- New `src/components/motionPresets.ts`: two spring presets — `SPRING_SNAPPY` (press/tap settle) and `SPRING_GENTLE` (layout reflow) — reused across both pages instead of hand-tuning per component.
+**Tap/press feedback** — Tailwind `active:scale-[0.97] transition-transform duration-150` added directly to the existing card root elements (`TaskCard`'s div, `SortableHabitCard`'s `<li>`). Works identically for touch and mouse (`:active` fires on both).
 
-### Kanban (`src/pages/KanbanPage.tsx`)
-- Cards get `layout` so siblings glide to their new position on move/add/delete instead of jumping.
-- Card tap/press gets `whileTap={{ scale: 0.97 }}`.
-- New card: fade+slide in via `AnimatePresence`.
-- Deleted card: shrink+fade out before removal from the DOM.
+**Entrance animation** — new `@keyframes card-enter` in `src/index.css`, mirroring the existing `.modal-sheet` pattern (fade + slight translateY + scale). Applied only to the just-added item via a `justAddedId` piece of state, not to items already present on load.
 
-### Habits (`src/pages/HabitsPage.tsx`)
-- Same `layout` treatment on the habit list for reorder/add/delete.
-- Checkbox/streak-pop animation stays CSS (`count-pop` already handles this well) — not touched.
+**Exit animation** — new `@keyframes card-exit` (fade + slight scale-down) in `src/index.css`. On delete confirm, the id is added to an `exitingIds` Set (triggering the CSS class), then after the animation duration a `setTimeout` performs the actual state removal that already existed. Deletion in this codebase is pessimistic (removal only happens after the API call succeeds), so there's no rollback interaction to wire.
+
+**Reduced motion** — `card-enter`/`card-exit` added to the existing `prefers-reduced-motion: reduce` block in `src/index.css` alongside `modal-overlay`, `modal-sheet`, etc.
 
 ### Mobile
 - Touch targets on changed interactive elements verified ≥44px.
-- `whileTap` is the primary feedback signal (not `:hover`, which doesn't exist on touch).
+- `:active` is the feedback signal, not `:hover` (which doesn't exist on touch) — already true of the chosen approach.
 
 ## Non-goals
 
