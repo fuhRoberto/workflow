@@ -862,6 +862,7 @@ function CategoryManager({
   const [saving, setSaving] = useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [localCats, setLocalCats] = useState<HabitCategory[]>(categories)
+  const [catError, setCatError] = useState<string | null>(null)
   const catSensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
@@ -878,6 +879,8 @@ function CategoryManager({
       onCreated(cat)
       setLocalCats(prev => [...prev, cat])
       setNewName('')
+    } catch (e) {
+      setCatError(String(e))
     } finally {
       setSaving(false)
     }
@@ -885,14 +888,18 @@ function CategoryManager({
 
   async function handleUpdate(id: string) {
     if (!editName.trim()) return
-    const cat = await api<HabitCategory>(`/api/habit-categories/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify({ name: editName.trim(), color: editColor || undefined }),
-    })
-    onUpdated(cat)
-    setLocalCats(prev => prev.map(c => c.id === id ? cat : c))
-    setEditingId(null)
-    setEditColor('')
+    try {
+      const cat = await api<HabitCategory>(`/api/habit-categories/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name: editName.trim(), color: editColor || undefined }),
+      })
+      onUpdated(cat)
+      setLocalCats(prev => prev.map(c => c.id === id ? cat : c))
+      setEditingId(null)
+      setEditColor('')
+    } catch (e) {
+      setCatError(String(e))
+    }
   }
 
   async function requestDelete(id: string) {
@@ -905,10 +912,15 @@ function CategoryManager({
   }
 
   async function handleDelete(id: string) {
-    await api(`/api/habit-categories/${id}`, { method: 'DELETE' })
-    setConfirmDeleteId(null)
-    setLocalCats(prev => prev.filter(c => c.id !== id))
-    onDeleted(id)
+    try {
+      await api(`/api/habit-categories/${id}`, { method: 'DELETE' })
+      setConfirmDeleteId(null)
+      setLocalCats(prev => prev.filter(c => c.id !== id))
+      onDeleted(id)
+    } catch (e) {
+      setConfirmDeleteId(null)
+      setCatError(String(e))
+    }
   }
 
   async function handleCatDragEnd(event: DragEndEvent) {
@@ -927,8 +939,10 @@ function CategoryManager({
         method: 'PATCH',
         body: JSON.stringify({ ids: reordered.map(c => c.id) }),
       })
-    } catch {
+    } catch (e) {
       setLocalCats(categories)
+      onReordered(categories)
+      setCatError(String(e))
     }
   }
 
@@ -940,6 +954,10 @@ function CategoryManager({
           <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">Catégories</h2>
           <button onClick={onClose} className="text-gray-300 hover:text-gray-500 dark:hover:text-zinc-400"><X size={16} /></button>
         </div>
+
+        {catError && (
+          <div className="bg-red-50 text-red-600 text-xs p-2 mb-3 rounded-lg">{catError}</div>
+        )}
 
         <div className="flex-1 overflow-y-auto">
           {localCats.length === 0 && (
@@ -1107,23 +1125,27 @@ export default function HabitsPage() {
   }
 
   async function saveHabit(data: HabitFormData) {
-    if (editingHabit) {
-      const r = await api<{ habit: Habit }>(`/api/habits/${editingHabit.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ ...data, tags: [], category_id: data.category_id || null }),
-      })
-      setHabits(prev => prev.map(h => h.id === editingHabit.id ? { ...r.habit, logs: h.logs } : h))
-      setDetailHabit(prev => prev?.id === editingHabit.id ? { ...r.habit, logs: prev.logs } : prev)
-    } else {
-      const position = habits.length > 0 ? Math.min(...habits.map(h => h.position)) - 1000 : 0
-      const r = await api<{ habit: Habit }>('/api/habits', {
-        method: 'POST',
-        body: JSON.stringify({ ...data, tags: [], position, category_id: data.category_id || null }),
-      })
-      setHabits(prev => [...prev, { ...r.habit, logs: [] }])
+    try {
+      if (editingHabit) {
+        const r = await api<{ habit: Habit }>(`/api/habits/${editingHabit.id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ ...data, tags: [], category_id: data.category_id || null }),
+        })
+        setHabits(prev => prev.map(h => h.id === editingHabit.id ? { ...r.habit, logs: h.logs } : h))
+        setDetailHabit(prev => prev?.id === editingHabit.id ? { ...r.habit, logs: prev.logs } : prev)
+      } else {
+        const position = habits.length > 0 ? Math.min(...habits.map(h => h.position)) - 1000 : 0
+        const r = await api<{ habit: Habit }>('/api/habits', {
+          method: 'POST',
+          body: JSON.stringify({ ...data, tags: [], position, category_id: data.category_id || null }),
+        })
+        setHabits(prev => [...prev, { ...r.habit, logs: [] }])
+      }
+      setFormOpen(false)
+      setEditingHabit(null)
+    } catch (e) {
+      setError(String(e))
     }
-    setFormOpen(false)
-    setEditingHabit(null)
   }
 
   function requestDeleteHabit(habit: HabitWithLogs) {

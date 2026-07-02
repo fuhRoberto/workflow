@@ -37,6 +37,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
     ).bind(params.id).first() as Record<string, unknown> | null
 
     if (!existing) return json({ error: 'not found' }, 404)
+    if ('name' in body && !body.name?.trim()) return json({ error: 'name required' }, 400)
 
     const row = await env.DB.prepare(
       `UPDATE habits

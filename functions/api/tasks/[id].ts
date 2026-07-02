@@ -28,6 +28,8 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
       return json({ error: 'invalid priority' }, 400)
     if (body.column_id && !VALID_COLUMNS.includes(body.column_id))
       return json({ error: 'invalid column' }, 400)
+    if ('title' in body && !body.title?.trim())
+      return json({ error: 'title required' }, 400)
 
     const existing = await env.DB.prepare(
       `SELECT * FROM tasks WHERE id = ?`

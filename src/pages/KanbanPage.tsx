@@ -745,47 +745,51 @@ export default function KanbanPage() {
 
   async function saveTask(data: FormData) {
     const { subtaskDrafts: drafts, ...taskData } = data
-    if (editingTask) {
-      const r = await api<{ task: Task }>(`/api/tasks/${editingTask.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(taskData),
-      })
-      let updatedSubtasks = editingTask.subtasks ?? []
-      if (drafts?.length) {
-        const newSubs: Task[] = []
-        for (const title of drafts) {
-          const sr = await api<{ task: Task }>('/api/tasks', {
-            method: 'POST',
-            body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: editingTask.id, tags: [], position: 0 }),
-          })
-          newSubs.push(sr.task)
+    try {
+      if (editingTask) {
+        const r = await api<{ task: Task }>(`/api/tasks/${editingTask.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(taskData),
+        })
+        let updatedSubtasks = editingTask.subtasks ?? []
+        if (drafts?.length) {
+          const newSubs: Task[] = []
+          for (const title of drafts) {
+            const sr = await api<{ task: Task }>('/api/tasks', {
+              method: 'POST',
+              body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: editingTask.id, tags: [], position: 0 }),
+            })
+            newSubs.push(sr.task)
+          }
+          updatedSubtasks = [...updatedSubtasks, ...newSubs]
         }
-        updatedSubtasks = [...updatedSubtasks, ...newSubs]
-      }
-      setTasks(prev => prev.map(t => t.id === editingTask.id ? { ...r.task, subtasks: updatedSubtasks } : t))
-    } else {
-      const position = nextPosition(tasks.filter(t => t.column_id === taskData.column_id))
-      const r = await api<{ task: Task }>('/api/tasks', {
-        method: 'POST',
-        body: JSON.stringify({ ...taskData, position }),
-      })
-      if (drafts?.length) {
-        const subtasks: Task[] = []
-        for (const title of drafts) {
-          const sr = await api<{ task: Task }>('/api/tasks', {
-            method: 'POST',
-            body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: r.task.id, tags: [], position: 0 }),
-          })
-          subtasks.push(sr.task)
-        }
-        setTasks(prev => [...prev, { ...r.task, subtasks }])
+        setTasks(prev => prev.map(t => t.id === editingTask.id ? { ...r.task, subtasks: updatedSubtasks } : t))
       } else {
-        setTasks(prev => [...prev, r.task])
+        const position = nextPosition(tasks.filter(t => t.column_id === taskData.column_id))
+        const r = await api<{ task: Task }>('/api/tasks', {
+          method: 'POST',
+          body: JSON.stringify({ ...taskData, position }),
+        })
+        if (drafts?.length) {
+          const subtasks: Task[] = []
+          for (const title of drafts) {
+            const sr = await api<{ task: Task }>('/api/tasks', {
+              method: 'POST',
+              body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: r.task.id, tags: [], position: 0 }),
+            })
+            subtasks.push(sr.task)
+          }
+          setTasks(prev => [...prev, { ...r.task, subtasks }])
+        } else {
+          setTasks(prev => [...prev, r.task])
+        }
       }
+      window.dispatchEvent(new CustomEvent('workflow-data-changed'))
+      setFormOpen(false)
+      setEditingTask(null)
+    } catch (e) {
+      setError(String(e))
     }
-    window.dispatchEvent(new CustomEvent('workflow-data-changed'))
-    setFormOpen(false)
-    setEditingTask(null)
   }
 
   function requestDeleteTask(task: Task) {
@@ -798,31 +802,43 @@ export default function KanbanPage() {
     setDeleteTarget(null)
     setFormOpen(false)
     setEditingTask(null)
-    await api(`/api/tasks/${target.id}`, { method: 'DELETE' })
-    setTasks(prev => prev.filter(t => t.id !== target.id))
-    window.dispatchEvent(new CustomEvent('workflow-data-changed'))
+    try {
+      await api(`/api/tasks/${target.id}`, { method: 'DELETE' })
+      setTasks(prev => prev.filter(t => t.id !== target.id))
+      window.dispatchEvent(new CustomEvent('workflow-data-changed'))
+    } catch (e) {
+      setError(String(e))
+    }
   }
 
   async function handleSubtaskToggle(subtask: Task) {
     const newCol: TaskColumn = subtask.column_id === 'done' ? 'todo' : 'done'
-    const r = await api<{ task: Task }>(`/api/tasks/${subtask.id}`, {
-      method: 'PUT',
-      body: JSON.stringify({ column_id: newCol }),
-    })
-    setTasks(prev => prev.map(t => ({
-      ...t,
-      subtasks: t.subtasks?.map(s => s.id === subtask.id ? { ...r.task, subtasks: [] } : s),
-    })))
+    try {
+      const r = await api<{ task: Task }>(`/api/tasks/${subtask.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ column_id: newCol }),
+      })
+      setTasks(prev => prev.map(t => ({
+        ...t,
+        subtasks: t.subtasks?.map(s => s.id === subtask.id ? { ...r.task, subtasks: [] } : s),
+      })))
+    } catch (e) {
+      setError(String(e))
+    }
   }
 
   async function handleSubtaskAdd(parentId: string, title: string) {
-    const r = await api<{ task: Task }>('/api/tasks', {
-      method: 'POST',
-      body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: parentId, tags: [] }),
-    })
-    setTasks(prev => prev.map(t =>
-      t.id === parentId ? { ...t, subtasks: [...(t.subtasks ?? []), r.task] } : t
-    ))
+    try {
+      const r = await api<{ task: Task }>('/api/tasks', {
+        method: 'POST',
+        body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: parentId, tags: [] }),
+      })
+      setTasks(prev => prev.map(t =>
+        t.id === parentId ? { ...t, subtasks: [...(t.subtasks ?? []), r.task] } : t
+      ))
+    } catch (e) {
+      setError(String(e))
+    }
   }
 
   function handleDragStart(event: DragStartEvent) {
