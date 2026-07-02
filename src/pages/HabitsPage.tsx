@@ -659,7 +659,7 @@ function SortableHabitCard({
       {...(desktop ? listeners : {})}
       onClick={onCardClick}
       data-habit-id={habit.id}
-      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow transition-transform duration-150 active:scale-[0.97] ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
     >
       <div className="flex items-center gap-3 mb-2">
         {!desktop && (
