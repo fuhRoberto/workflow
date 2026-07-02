@@ -418,7 +418,7 @@ function TaskCard({
 
   return (
     <div data-task-id={task.id}
-      className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
+      className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow transition-transform duration-150 active:scale-[0.97]
         ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}`}>
       <div className="flex items-start gap-2">
         {dragHandleProps && (
