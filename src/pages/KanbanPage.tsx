@@ -10,7 +10,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import {
   Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Check, Clock,
-  ChevronLeft, ChevronRight,
+  ChevronLeft, ChevronRight, LayoutDashboard,
 } from 'lucide-react'
 import type { Task, TaskColumn, TaskPriority } from '../types'
 import { groupByColumn, nextPosition, positionBetween } from '../kanban/kanbanUtils'
@@ -945,7 +945,7 @@ export default function KanbanPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleContextMenu}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0">
-        <h1 className="text-base font-semibold text-gray-900 dark:text-zinc-50 shrink-0">Kanban</h1>
+        <LayoutDashboard size={20} className="text-[#6366f1] shrink-0" />
         <div className="flex items-center gap-1 text-sm">
           {(['all', 'low', 'medium', 'high'] as const).map(p => (
             <button key={p} onClick={() => setPriorityFilter(p)}

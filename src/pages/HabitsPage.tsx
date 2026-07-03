@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  Plus, Flame, Edit2, Trash2, X, Tag, Check, ChevronDown,
+  Plus, Flame, Edit2, Trash2, X, Tag, Check, ChevronDown, CheckSquare,
   ChevronLeft, ChevronRight,
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
   Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
@@ -1230,7 +1230,7 @@ export default function HabitsPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleHabitContextMenu}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0">
-        <h1 className="text-base font-semibold text-gray-900 dark:text-zinc-50">Habitudes</h1>
+        <CheckSquare size={20} className="text-[#6366f1] shrink-0" />
         <div className="flex items-center gap-2">
           <button onClick={() => setShowCategoryManager(true)}
             title="Catégories"
