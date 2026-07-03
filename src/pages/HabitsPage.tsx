@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  Plus, Flame, Edit2, Trash2, GripVertical, X, Tag, Check, ChevronDown,
+  Plus, Flame, Edit2, Trash2, X, Tag, Check, ChevronDown,
   ChevronLeft, ChevronRight,
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
   Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
@@ -639,7 +639,6 @@ function SortableHabitCard({
     ? liveWeeklyStreak(habit.logs, targetCount, today)
     : liveStreak(completed, today)
   const HabitIcon = habit.icon ? ICON_MAP[habit.icon] : null
-  const desktop = isDesktop()
   const [animKey, setAnimKey] = useState(0)
   const firstCount = useRef(true)
   useEffect(() => {
@@ -658,17 +657,12 @@ function SortableHabitCard({
       ref={setNodeRef}
       style={style}
       {...attributes}
-      {...(desktop ? listeners : {})}
+      {...listeners}
       onClick={onCardClick}
       data-habit-id={habit.id}
-      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow transition-transform duration-150 active:scale-[0.97] ${isDragging ? 'shadow-lg' : 'shadow-sm'} ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}
+      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none touch-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'} ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}
     >
       <div className="flex items-center gap-3 mb-2">
-        {!desktop && (
-          <div {...listeners} className="touch-none text-gray-300 dark:text-zinc-600 shrink-0">
-            <GripVertical size={14} />
-          </div>
-        )}
 
         <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
           {HabitIcon
@@ -789,14 +783,10 @@ function SortableCategoryItem({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
-      className="flex items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 group"
+      {...attributes}
+      {...listeners}
+      className="flex items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 group select-none touch-none cursor-grab active:cursor-grabbing"
     >
-      <button
-        {...attributes}
-        {...listeners}
-        className="mt-0.5 text-gray-300 dark:text-zinc-600 hover:text-gray-400 cursor-grab active:cursor-grabbing touch-none shrink-0">
-        <GripVertical size={14} />
-      </button>
       <span
         className="w-3 h-3 rounded-full flex-none mt-1"
         style={{ backgroundColor: isEditing ? (editColor || cat.color) : cat.color }}
@@ -807,6 +797,7 @@ function SortableCategoryItem({
             <input
               autoFocus
               value={editName}
+              onPointerDown={e => e.stopPropagation()}
               onChange={e => onChangeName(e.target.value)}
               onKeyDown={e => onKeyDown(e, cat.id)}
               onBlur={() => onBlur(cat.id)}
@@ -815,6 +806,7 @@ function SortableCategoryItem({
             <div className="flex gap-1.5 mt-1.5 flex-wrap">
               {CATEGORY_COLORS.map(color => (
                 <button key={color} type="button"
+                  onPointerDown={e => e.stopPropagation()}
                   onMouseDown={e => e.preventDefault()}
                   onClick={() => onChangeColor(color)}
                   className={`w-4 h-4 rounded-full flex-none transition-transform ${editColor === color ? 'scale-125 ring-2 ring-offset-1 ring-gray-400' : ''}`}
@@ -830,11 +822,13 @@ function SortableCategoryItem({
       {!isEditing && (
         <>
           <button
+            onPointerDown={e => e.stopPropagation()}
             onClick={() => onStartEdit(cat.id, cat.name, cat.color)}
             className="md:opacity-0 md:group-hover:opacity-100 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-opacity">
             <Edit2 size={12} />
           </button>
           <button
+            onPointerDown={e => e.stopPropagation()}
             onClick={() => onRequestDelete(cat.id)}
             className="md:opacity-0 md:group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-opacity">
             <Trash2 size={12} />

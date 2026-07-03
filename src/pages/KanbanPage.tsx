@@ -9,7 +9,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Check, GripVertical, Clock,
+  Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Check, Clock,
   ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import type { Task, TaskColumn, TaskPriority } from '../types'
@@ -398,7 +398,7 @@ function TaskForm({
 }
 
 function TaskCard({
-  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, isDragging = false, dragHandleProps, isJustAdded = false, isExiting = false,
+  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, isDragging = false, isJustAdded = false, isExiting = false,
 }: {
   task: Task
   onEdit: (t: Task) => void
@@ -406,7 +406,6 @@ function TaskCard({
   onSubtaskToggle?: (subtask: Task) => void
   onSubtaskAdd?: (parentId: string, title: string) => void
   isDragging?: boolean
-  dragHandleProps?: React.HTMLAttributes<HTMLElement>
   isJustAdded?: boolean
   isExiting?: boolean
 }) {
@@ -424,12 +423,6 @@ function TaskCard({
         ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}
         ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}>
       <div className="flex items-start gap-2">
-        {dragHandleProps && (
-          <div {...dragHandleProps}
-            className="touch-none text-gray-300 dark:text-zinc-600 hover:text-gray-500 dark:hover:text-zinc-400 shrink-0 mt-0.5">
-            <GripVertical size={12} />
-          </div>
-        )}
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 leading-tight">{task.title}</p>
           {task.description && (
@@ -556,15 +549,14 @@ function SortableTaskCard({
     id: task.id,
     data: { task },
   })
-  const desktop = isDesktop()
 
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0 : 1 }}
       {...attributes}
-      {...(desktop ? listeners : {})}
-      className="w-full"
+      {...listeners}
+      className="w-full touch-none"
     >
       <TaskCard
         task={task}
@@ -572,7 +564,6 @@ function SortableTaskCard({
         onShowStats={onShowStats}
         onSubtaskToggle={onSubtaskToggle}
         onSubtaskAdd={onSubtaskAdd}
-        dragHandleProps={desktop ? undefined : listeners}
         isJustAdded={task.id === justAddedId}
         isExiting={exitingIds.has(task.id)}
       />
