@@ -660,7 +660,7 @@ function SortableHabitCard({
       {...listeners}
       onClick={onCardClick}
       data-habit-id={habit.id}
-      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none touch-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'} ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}
+      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none touch-pan-y cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'} ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}
     >
       <div className="flex items-center gap-3 mb-2">
 
@@ -785,7 +785,7 @@ function SortableCategoryItem({
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
       {...attributes}
       {...listeners}
-      className="flex items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 group select-none touch-none cursor-grab active:cursor-grabbing"
+      className="flex items-start gap-2 py-1.5 px-2 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800 group select-none touch-pan-y cursor-grab active:cursor-grabbing"
     >
       <span
         className="w-3 h-3 rounded-full flex-none mt-1"
@@ -861,7 +861,7 @@ function CategoryManager({
   const [catError, setCatError] = useState<string | null>(null)
   const catSensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 10 } })
   )
 
   async function handleCreate() {
@@ -1069,7 +1069,7 @@ export default function HabitsPage() {
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 10 } })
   )
 
   const loadHabits = useCallback(async () => {

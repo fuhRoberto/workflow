@@ -556,7 +556,7 @@ function SortableTaskCard({
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0 : 1 }}
       {...attributes}
       {...listeners}
-      className="w-full touch-none"
+      className="w-full touch-pan-y"
     >
       <TaskCard
         task={task}
@@ -699,7 +699,7 @@ export default function KanbanPage() {
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 10 } })
   )
 
   useEffect(() => {
