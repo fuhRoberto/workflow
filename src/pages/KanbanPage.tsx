@@ -17,17 +17,17 @@ import { groupByColumn, nextPosition, positionBetween } from '../kanban/kanbanUt
 import TagInput, { tagColor } from '../components/TagInput'
 
 const COLUMNS: { id: TaskColumn; label: string; color: string }[] = [
-  { id: 'idea',        label: 'Idée',     color: 'bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300' },
-  { id: 'todo',        label: 'À faire',  color: 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400' },
-  { id: 'in_progress', label: 'En cours', color: 'bg-yellow-50 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400' },
-  { id: 'done',        label: 'Fait',     color: 'bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400' },
-  { id: 'archived',   label: 'Archivé',  color: 'bg-gray-50 dark:bg-zinc-800 text-gray-400 dark:text-zinc-500' },
+  { id: 'idea',        label: 'Idée',     color: 'bg-zinc-700 text-zinc-300' },
+  { id: 'todo',        label: 'À faire',  color: 'bg-blue-900/30 text-blue-400' },
+  { id: 'in_progress', label: 'En cours', color: 'bg-yellow-900/30 text-yellow-400' },
+  { id: 'done',        label: 'Fait',     color: 'bg-green-900/30 text-green-400' },
+  { id: 'archived',   label: 'Archivé',  color: 'bg-zinc-800 text-zinc-500' },
 ]
 
 const PRIORITY_COLORS: Record<TaskPriority, string> = {
-  low:    'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400',
-  medium: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-600 dark:text-yellow-500',
-  high:   'bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400',
+  low:    'bg-blue-900/40 text-blue-400',
+  medium: 'bg-yellow-900/40 text-yellow-500',
+  high:   'bg-red-900/40 text-red-400',
 }
 
 const PRIORITY_LABELS: Record<TaskPriority, string> = {
@@ -83,24 +83,24 @@ function SelectField<T extends string>({
 
   return (
     <div ref={ref} className="relative">
-      <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">{label}</p>
+      <p className="text-xs text-zinc-400 mb-1">{label}</p>
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100 outline-none hover:border-gray-300 dark:hover:border-zinc-600 transition-colors"
+        className="w-full flex items-center justify-between border border-zinc-700 rounded-lg px-3 py-2 text-sm bg-zinc-800 text-zinc-100 outline-none hover:border-zinc-600 transition-colors"
       >
         <span>{current?.label}</span>
         <ChevronDown size={12} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="dropdown-in absolute top-full left-0 right-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-20 overflow-hidden">
+        <div className="dropdown-in absolute top-full left-0 right-0 mt-1 bg-zinc-800 border border-zinc-700 rounded-lg shadow-lg z-20 overflow-hidden">
           {options.map(opt => (
             <button
               key={opt.value}
               type="button"
               onClick={() => { onChange(opt.value); setOpen(false) }}
-              className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-zinc-700 flex items-center justify-between transition-colors
-                ${opt.value === value ? 'text-[#6366f1]' : 'text-gray-700 dark:text-zinc-200'}`}
+              className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-700 flex items-center justify-between transition-colors
+                ${opt.value === value ? 'text-[#6366f1]' : 'text-zinc-200'}`}
             >
               {opt.label}
               {opt.value === value && <Check size={12} />}
@@ -169,14 +169,14 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
         ref={triggerRef}
         type="button"
         onClick={handleToggle}
-        className="w-full flex items-center justify-between border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm bg-white dark:bg-zinc-800 outline-none hover:border-gray-300 dark:hover:border-zinc-600 transition-colors"
+        className="w-full flex items-center justify-between border border-zinc-700 rounded-lg px-3 py-2 text-sm bg-zinc-800 outline-none hover:border-zinc-600 transition-colors"
       >
-        <span className={value ? 'text-gray-900 dark:text-zinc-100' : 'text-gray-400 dark:text-zinc-500'}>
+        <span className={value ? 'text-zinc-100' : 'text-zinc-500'}>
           {displayValue || 'Choisir une date'}
         </span>
         {value ? (
           <button type="button" onClick={e => { e.stopPropagation(); onChange('') }}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 p-0.5">
+            className="text-gray-400 hover:text-zinc-300 p-0.5">
             <X size={11} />
           </button>
         ) : (
@@ -185,23 +185,23 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
       </button>
 
       {open && panelStyle && (
-        <div className="dropdown-in fixed bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl shadow-xl z-[200] p-3" style={panelStyle}>
+        <div className="dropdown-in fixed bg-zinc-900 border border-zinc-700 rounded-xl shadow-xl z-[200] p-3" style={panelStyle}>
           <div className="flex items-center justify-between mb-2">
             <button type="button" onClick={() => navigate(-1)}
-              className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 dark:text-zinc-400 transition-colors">
+              className="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors">
               <ChevronLeft size={13} />
             </button>
-            <span className="text-xs font-medium text-gray-700 dark:text-zinc-200">
+            <span className="text-xs font-medium text-zinc-200">
               {MONTH_NAMES[month]} {year}
             </span>
             <button type="button" onClick={() => navigate(1)}
-              className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 dark:text-zinc-400 transition-colors">
+              className="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors">
               <ChevronRight size={13} />
             </button>
           </div>
           <div className="grid grid-cols-7 mb-1">
             {['L','M','M','J','V','S','D'].map((d, i) => (
-              <div key={i} className="text-center text-[9px] text-gray-400 dark:text-zinc-500 py-0.5">{d}</div>
+              <div key={i} className="text-center text-[9px] text-zinc-500 py-0.5">{d}</div>
             ))}
           </div>
           <div className="grid grid-cols-7 gap-0.5">
@@ -221,7 +221,7 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
                       ? 'bg-[#6366f1] text-white font-medium'
                       : isToday
                       ? 'ring-1 ring-[#6366f1] text-[#6366f1] font-medium hover:bg-[#6366f1]/10'
-                      : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800',
+                      : 'text-zinc-300 hover:bg-zinc-800',
                   ].join(' ')}
                 >
                   {d}
@@ -231,7 +231,7 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
           </div>
           {value && (
             <button type="button" onClick={() => { onChange(''); setOpen(false) }}
-              className="w-full mt-2 text-[10px] text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors py-1">
+              className="w-full mt-2 text-[10px] text-gray-400 hover:text-red-400 transition-colors py-1">
               Effacer la date
             </button>
           )}
@@ -279,12 +279,12 @@ function TaskForm({
   return (
     <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-50 modal-overlay"
       onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-zinc-900 rounded-t-2xl md:rounded-2xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
+      <div className="bg-zinc-900 rounded-t-2xl md:rounded-2xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-base text-gray-900 dark:text-zinc-50">
+          <h2 className="font-semibold text-base text-zinc-50">
             {initial?.id ? 'Modifier la tâche' : 'Nouvelle tâche'}
           </h2>
-          <button onClick={onClose} className="text-gray-300 hover:text-gray-500 dark:hover:text-zinc-400">
+          <button onClick={onClose} className="text-gray-300 hover:text-zinc-400">
             <X size={16} />
           </button>
         </div>
@@ -295,24 +295,24 @@ function TaskForm({
             value={form.title}
             onChange={(e) => setForm(f => ({ ...f, title: e.target.value }))}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-            className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
+            className="border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-zinc-800 text-zinc-100"
           />
           <textarea
             placeholder="Description"
             value={form.description}
             onChange={(e) => setForm(f => ({ ...f, description: e.target.value }))}
             rows={2}
-            className="border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] resize-none bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
+            className="border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] resize-none bg-zinc-800 text-zinc-100"
           />
 
           <TagInput tags={form.tags} onChange={(tags) => setForm(f => ({ ...f, tags }))} />
 
           <div>
-            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">Sous-tâches</p>
+            <p className="text-xs text-zinc-400 mb-1">Sous-tâches</p>
             {subtaskDrafts.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-1.5">
                 {subtaskDrafts.map((s, i) => (
-                  <span key={i} className="flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300">
+                  <span key={i} className="flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-700 text-zinc-300">
                     {s}
                     <button type="button" onClick={() => setSubtaskDrafts(prev => prev.filter((_, j) => j !== i))} className="opacity-60 hover:opacity-100 leading-none">×</button>
                   </span>
@@ -324,7 +324,7 @@ function TaskForm({
                 value={subtaskInput}
                 onChange={(e) => setSubtaskInput(e.target.value)}
                 placeholder="Ajouter une sous-tâche…"
-                className="flex-1 min-w-0 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
+                className="flex-1 min-w-0 border border-zinc-700 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#6366f1] bg-zinc-800 text-zinc-300 placeholder-zinc-600"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') { e.preventDefault(); addSubtaskDraft(subtaskInput) }
                   else if (e.key === 'Backspace' && !subtaskInput && subtaskDrafts.length > 0) {
@@ -335,7 +335,7 @@ function TaskForm({
               <button
                 type="button"
                 onClick={() => addSubtaskDraft(subtaskInput)}
-                className="shrink-0 px-3 py-2 rounded-lg bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 text-sm hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors">
+                className="shrink-0 px-3 py-2 rounded-lg bg-zinc-700 text-zinc-300 text-sm hover:bg-zinc-600 transition-colors">
                 +
               </button>
             </div>
@@ -361,13 +361,13 @@ function TaskForm({
           </div>
 
           <div>
-            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">Date limite</p>
+            <p className="text-xs text-zinc-400 mb-1">Date limite</p>
             {desktop ? (
               <DatePickerField value={form.due_date} onChange={(v) => setForm(f => ({ ...f, due_date: v }))} />
             ) : (
               <input type="date" value={form.due_date}
                 onChange={(e) => setForm(f => ({ ...f, due_date: e.target.value }))}
-                className="block border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm w-full min-w-0 appearance-none outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100"
+                className="block border border-zinc-700 rounded-lg px-3 py-2 text-sm w-full min-w-0 appearance-none outline-none focus:border-[#6366f1] bg-zinc-800 text-zinc-100"
               />
             )}
           </div>
@@ -375,7 +375,7 @@ function TaskForm({
 
         <div className="flex gap-2 mt-5">
           <button onClick={onClose}
-            className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
+            className="flex-1 py-2 rounded-lg border border-zinc-700 text-sm text-zinc-400 hover:bg-zinc-800">
             Annuler
           </button>
           <button disabled={!form.title.trim() || saving} onClick={handleSave}
@@ -387,7 +387,7 @@ function TaskForm({
         {initial?.id && onDeleteRequest && (
           <button
             onClick={onDeleteRequest}
-            className="w-full mt-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+            className="w-full mt-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-900/20 transition-colors">
             <Trash2 size={13} className="inline mr-1" />
             Supprimer la tâche
           </button>
@@ -419,14 +419,14 @@ function TaskCard({
 
   return (
     <div data-task-id={task.id}
-      className={`bg-white dark:bg-zinc-900 rounded-lg p-3.5 select-none transition-shadow transition-transform duration-150 active:scale-[0.97] shadow-[var(--shadow-card)] dark:shadow-[var(--shadow-card-dark)]
+      className={`bg-zinc-900 rounded-lg p-3.5 select-none transition-shadow transition-transform duration-150 active:scale-[0.97] shadow-[var(--shadow-card)]
         ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'hover:shadow-md'}
         ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}>
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-[15px] font-semibold text-gray-900 dark:text-zinc-100 leading-tight">{task.title}</p>
+          <p className="text-[15px] font-semibold text-zinc-100 leading-tight">{task.title}</p>
           {task.description && (
-            <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5 break-words">{task.description}</p>
+            <p className="text-xs text-zinc-500 mt-0.5 break-words">{task.description}</p>
           )}
         </div>
         <div className="flex flex-col gap-0.5 shrink-0">
@@ -434,14 +434,14 @@ function TaskCard({
             onPointerDown={e => e.stopPropagation()}
             onClick={() => onEdit(task)}
             aria-label="Modifier"
-            className="p-1 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors">
+            className="p-1 text-gray-300 hover:text-zinc-400 rounded transition-colors">
             <Pencil size={11} />
           </button>
           <button
             onPointerDown={e => e.stopPropagation()}
             onClick={() => onShowStats(task)}
             aria-label="Statistiques"
-            className="p-1 text-gray-300 hover:text-gray-600 dark:hover:text-zinc-400 rounded transition-colors">
+            className="p-1 text-gray-300 hover:text-zinc-400 rounded transition-colors">
             <Clock size={11} />
           </button>
         </div>
@@ -452,12 +452,12 @@ function TaskCard({
         </span>
         {task.due_date && (
           <span className={`text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap shrink-0
-            ${overdue ? 'bg-red-100 text-red-500' : 'bg-gray-100 dark:bg-zinc-700 text-gray-500 dark:text-zinc-400'}`}>
+            ${overdue ? 'bg-red-100 text-red-500' : 'bg-zinc-700 text-zinc-400'}`}>
             {task.due_date}
           </span>
         )}
         {task.tags.length > 0 && (
-          <span className="w-px h-3 bg-gray-200 dark:bg-zinc-700 mx-0.5 self-center shrink-0" />
+          <span className="w-px h-3 bg-zinc-700 mx-0.5 self-center shrink-0" />
         )}
         {task.tags.map(tag => (
           <span key={tag} className={`text-[10px] px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${tagColor(tag)}`}>
@@ -467,11 +467,11 @@ function TaskCard({
       </div>
 
       {subtasks.length > 0 && (
-        <div className="mt-2 pt-2 border-t border-gray-50 dark:border-zinc-800">
+        <div className="mt-2 pt-2 border-t border-zinc-800">
           <button
             onPointerDown={e => e.stopPropagation()}
             onClick={() => setSubtaskExpanded(v => !v)}
-            className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300 w-full transition-colors"
+            className="flex items-center gap-1 text-[10px] text-zinc-500 hover:text-zinc-300 w-full transition-colors"
           >
             {subtaskExpanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
             Sous-tâches ({doneSubtasks}/{subtasks.length})
@@ -485,7 +485,7 @@ function TaskCard({
                     onPointerDown={e => e.stopPropagation()}
                     onClick={() => onSubtaskToggle?.(sub)}
                     className={`w-3.5 h-3.5 rounded border-2 flex items-center justify-center shrink-0 transition-colors
-                      ${sub.column_id === 'done' ? 'bg-[#6366f1] border-[#6366f1]' : 'border-gray-300 dark:border-zinc-600 hover:border-[#6366f1]'}`}
+                      ${sub.column_id === 'done' ? 'bg-[#6366f1] border-[#6366f1]' : 'border-zinc-600 hover:border-[#6366f1]'}`}
                   >
                     {sub.column_id === 'done' && (
                       <svg viewBox="0 0 10 8" className="w-2 h-2">
@@ -493,7 +493,7 @@ function TaskCard({
                       </svg>
                     )}
                   </button>
-                  <span className={`text-xs flex-1 min-w-0 ${sub.column_id === 'done' ? 'line-through text-gray-400 dark:text-zinc-600' : 'text-gray-700 dark:text-zinc-300'}`}>
+                  <span className={`text-xs flex-1 min-w-0 ${sub.column_id === 'done' ? 'line-through text-zinc-600' : 'text-zinc-300'}`}>
                     {sub.title}
                   </span>
                 </div>
@@ -511,7 +511,7 @@ function TaskCard({
                     }
                   }}
                   placeholder="Ajouter…"
-                  className="flex-1 min-w-0 text-xs border border-gray-200 dark:border-zinc-700 rounded px-2 py-1 outline-none focus:border-[#6366f1] bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
+                  className="flex-1 min-w-0 text-xs border border-zinc-700 rounded px-2 py-1 outline-none focus:border-[#6366f1] bg-zinc-800 text-zinc-300 placeholder-zinc-600"
                 />
                 <button
                   type="button"
@@ -522,7 +522,7 @@ function TaskCard({
                       setNewSubtask('')
                     }
                   }}
-                  className="shrink-0 text-xs px-2 py-1 rounded bg-gray-100 dark:bg-zinc-700 text-gray-600 dark:text-zinc-300 hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors">
+                  className="shrink-0 text-xs px-2 py-1 rounded bg-zinc-700 text-zinc-300 hover:bg-zinc-600 transition-colors">
                   +
                 </button>
               </div>
@@ -598,7 +598,7 @@ function Column({
         <span className={`text-xs font-semibold px-2 py-1 rounded-full ${col.color}`}>
           {col.label}
         </span>
-        <span className="text-xs text-gray-400 dark:text-zinc-500 ml-auto">{tasks.length}</span>
+        <span className="text-xs text-zinc-500 ml-auto">{tasks.length}</span>
         <button onClick={() => onAdd(col.id)}
           aria-label={`Ajouter dans ${col.label}`}
           className="text-gray-300 hover:text-[#6366f1] transition-colors">
@@ -608,7 +608,7 @@ function Column({
 
       <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
         <div className={`flex flex-col gap-2 min-h-[60px] rounded-lg p-1.5 transition-colors
-          ${isOver ? 'bg-[#6366f1]/5' : 'bg-gray-50/50 dark:bg-zinc-800/30'}`}>
+          ${isOver ? 'bg-[#6366f1]/5' : 'bg-zinc-800/30'}`}>
           {tasks.map(t => (
             <SortableTaskCard
               key={t.id}
@@ -651,12 +651,12 @@ function TimeStatsModal({ task, onClose }: { task: Task; onClose: () => void }) 
   return (
     <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white dark:bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl modal-centered">
+      <div className="bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl modal-centered">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold text-sm text-gray-900 dark:text-zinc-50">Temps par colonne</h2>
-          <button onClick={onClose} className="text-gray-300 hover:text-gray-500 dark:hover:text-zinc-400"><X size={16}/></button>
+          <h2 className="font-semibold text-sm text-zinc-50">Temps par colonne</h2>
+          <button onClick={onClose} className="text-gray-300 hover:text-zinc-400"><X size={16}/></button>
         </div>
-        <p className="text-xs text-gray-400 dark:text-zinc-500 mb-4 truncate">{task.title}</p>
+        <p className="text-xs text-zinc-500 mb-4 truncate">{task.title}</p>
         {loading ? (
           <p className="text-sm text-gray-400 text-center py-4">Chargement…</p>
         ) : !stats || Object.keys(stats).length === 0 ? (
@@ -666,7 +666,7 @@ function TimeStatsModal({ task, onClose }: { task: Task; onClose: () => void }) 
             {COLUMNS.filter(c => stats[c.id] !== undefined).map(col => (
               <div key={col.id} className="flex items-center justify-between">
                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${col.color}`}>{col.label}</span>
-                <span className="text-sm font-medium text-gray-700 dark:text-zinc-300">{formatDuration(stats[col.id])}</span>
+                <span className="text-sm font-medium text-zinc-300">{formatDuration(stats[col.id])}</span>
               </div>
             ))}
           </div>
@@ -938,13 +938,13 @@ export default function KanbanPage() {
 
   if (loading) return (
     <div className="flex items-center justify-center h-full">
-      <div className="w-8 h-8 border-2 border-gray-200 dark:border-zinc-700 border-t-indigo-500 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-2 border-zinc-700 border-t-indigo-500 rounded-full animate-spin" />
     </div>
   )
 
   return (
     <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleContextMenu}>
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-zinc-800 shrink-0">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800 shrink-0">
         <LayoutDashboard size={20} className="text-[#6366f1] shrink-0" />
         <div className="flex items-center gap-1 text-sm">
           {(['all', 'low', 'medium', 'high'] as const).map(p => (
@@ -952,20 +952,20 @@ export default function KanbanPage() {
               className={`px-2.5 py-1.5 rounded-full transition-colors
                 ${priorityFilter === p
                   ? 'bg-[#6366f1] text-white'
-                  : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 hover:bg-gray-200 dark:hover:bg-zinc-700'}`}>
+                  : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}`}>
               {p === 'all' ? 'Tout' : PRIORITY_LABELS[p as TaskPriority]}
             </button>
           ))}
         </div>
       </div>
       {allTags.length > 0 && (
-        <div className="flex gap-1.5 px-4 py-2 overflow-x-auto scrollbar-none border-b border-gray-100 dark:border-zinc-800 shrink-0">
+        <div className="flex gap-1.5 px-4 py-2 overflow-x-auto scrollbar-none border-b border-zinc-800 shrink-0">
           {allTags.map(tag => (
             <button key={tag} onClick={() => setTagFilter(prev => prev === tag ? null : tag)}
               className={`px-2 py-0.5 rounded-full text-[11px] transition-colors border whitespace-nowrap shrink-0 ${
                 tagFilter === tag
                   ? tagColor(tag) + ' border-transparent'
-                  : 'border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:border-gray-300 dark:hover:border-zinc-600'
+                  : 'border-zinc-700 text-zinc-400 hover:border-zinc-600'
               }`}>
               {tag}
             </button>
@@ -1021,12 +1021,12 @@ export default function KanbanPage() {
 
       {deleteTarget && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 modal-overlay">
-          <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-gray-900 dark:text-zinc-50 modal-centered">
+          <div className="bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-zinc-50 modal-centered">
             <h3 className="font-semibold mb-2">Supprimer cette tâche ?</h3>
-            <p className="text-sm text-gray-500 dark:text-zinc-400 mb-5">Cette action est irréversible.</p>
+            <p className="text-sm text-zinc-400 mb-5">Cette action est irréversible.</p>
             <div className="flex gap-2">
               <button onClick={() => setDeleteTarget(null)}
-                className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-sm text-gray-500 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800">
+                className="flex-1 py-2 rounded-lg border border-zinc-700 text-sm text-zinc-400 hover:bg-zinc-800">
                 Annuler
               </button>
               <button onClick={confirmDeleteTask}
@@ -1045,9 +1045,9 @@ export default function KanbanPage() {
       {contextMenu && (
         <div
           style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x }}
-          className="z-50 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-lg shadow-xl overflow-hidden min-w-[160px] context-menu-in">
+          className="z-50 bg-zinc-900 border border-zinc-800 rounded-lg shadow-xl overflow-hidden min-w-[160px] context-menu-in">
           <button
-            className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 select-none hover:bg-gray-50 dark:hover:bg-zinc-800 focus:outline-none focus-visible:bg-gray-50 dark:focus-visible:bg-zinc-800 transition-colors"
+            className="w-full text-left px-3 py-2 text-sm text-zinc-200 select-none hover:bg-zinc-800 focus:outline-none focus-visible:bg-zinc-800 transition-colors"
             onClick={() => { openAdd('todo'); setContextMenu(null) }}>
             Nouvelle tâche
           </button>
@@ -1055,7 +1055,7 @@ export default function KanbanPage() {
             const task = tasks.find(t => t.id === contextMenu.targetTaskId)
             return task ? (
               <button
-                className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-zinc-200 select-none hover:bg-gray-50 dark:hover:bg-zinc-800 focus:outline-none focus-visible:bg-gray-50 dark:focus-visible:bg-zinc-800 transition-colors"
+                className="w-full text-left px-3 py-2 text-sm text-zinc-200 select-none hover:bg-zinc-800 focus:outline-none focus-visible:bg-zinc-800 transition-colors"
                 onClick={() => { setEditingTask(task); setFormOpen(true); setContextMenu(null) }}>
                 Modifier la tâche
               </button>

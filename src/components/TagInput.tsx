@@ -2,12 +2,12 @@ import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 
 const TAG_PALETTE = [
-  'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
-  'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300',
-  'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',
-  'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300',
-  'bg-pink-100 dark:bg-pink-900/40 text-pink-700 dark:text-pink-300',
-  'bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300',
+  'bg-blue-900/40 text-blue-300',
+  'bg-purple-900/40 text-purple-300',
+  'bg-green-900/40 text-green-300',
+  'bg-orange-900/40 text-orange-300',
+  'bg-pink-900/40 text-pink-300',
+  'bg-teal-900/40 text-teal-300',
 ]
 
 export function tagColor(tag: string): string {
@@ -26,9 +26,9 @@ export default function TagInput({ tags, onChange }: { tags: string[]; onChange:
 
   return (
     <div>
-      <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">Tags</p>
+      <p className="text-xs text-zinc-400 mb-1">Tags</p>
       <div
-        className="flex flex-wrap gap-1.5 min-h-[36px] border border-gray-200 dark:border-zinc-700 rounded-lg px-2 py-1.5 cursor-text bg-white dark:bg-zinc-800 hover:border-gray-300 dark:hover:border-zinc-600 transition-colors"
+        className="flex flex-wrap gap-1.5 min-h-[36px] border border-zinc-700 rounded-lg px-2 py-1.5 cursor-text bg-zinc-800 hover:border-zinc-600 transition-colors"
         onClick={() => inputRef.current?.focus()}
       >
         {tags.map(tag => (
@@ -45,7 +45,7 @@ export default function TagInput({ tags, onChange }: { tags: string[]; onChange:
         <input
           ref={inputRef}
           placeholder={tags.length === 0 ? 'Ajouter un tag…' : ''}
-          className="flex-1 min-w-[80px] text-xs outline-none bg-transparent text-gray-700 dark:text-zinc-300 placeholder-gray-300 dark:placeholder-zinc-600"
+          className="flex-1 min-w-[80px] text-xs outline-none bg-transparent text-zinc-300 placeholder-zinc-600"
           onKeyDown={(e) => {
             const input = e.target as HTMLInputElement
             if (e.key === 'Enter' || e.key === ',') {
