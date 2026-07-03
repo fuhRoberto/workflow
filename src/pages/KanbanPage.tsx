@@ -379,7 +379,7 @@ function TaskForm({
             Annuler
           </button>
           <button disabled={!form.title.trim() || saving} onClick={handleSave}
-            className="flex-1 py-2 rounded-lg bg-[#6366f1] text-white text-sm disabled:opacity-40">
+            className="flex-1 py-2 rounded-lg bg-gradient-to-b from-[#6366f1] to-[#4f46e5] text-white text-sm disabled:opacity-40 hover:brightness-95">
             {saving ? '…' : 'Enregistrer'}
           </button>
         </div>
@@ -419,12 +419,12 @@ function TaskCard({
 
   return (
     <div data-task-id={task.id}
-      className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow transition-transform duration-150 active:scale-[0.97]
-        ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}
+      className={`bg-white dark:bg-zinc-900 rounded-lg p-3.5 select-none transition-shadow transition-transform duration-150 active:scale-[0.97] shadow-[var(--shadow-card)] dark:shadow-[var(--shadow-card-dark)]
+        ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'hover:shadow-md'}
         ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}>
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 leading-tight">{task.title}</p>
+          <p className="text-[15px] font-semibold text-gray-900 dark:text-zinc-100 leading-tight">{task.title}</p>
           {task.description && (
             <p className="text-xs text-gray-400 dark:text-zinc-500 mt-0.5 break-words">{task.description}</p>
           )}

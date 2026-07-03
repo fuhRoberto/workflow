@@ -597,7 +597,7 @@ function HabitForm({
             Annuler
           </button>
           <button disabled={!form.name.trim() || saving} onClick={handleSave}
-            className="flex-1 py-2 rounded-lg bg-[#6366f1] text-white text-sm disabled:opacity-40">
+            className="flex-1 py-2 rounded-lg bg-gradient-to-b from-[#6366f1] to-[#4f46e5] text-white text-sm disabled:opacity-40 hover:brightness-95">
             {saving ? '…' : 'Enregistrer'}
           </button>
         </div>
@@ -660,7 +660,7 @@ function SortableHabitCard({
       {...listeners}
       onClick={onCardClick}
       data-habit-id={habit.id}
-      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none touch-pan-y cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'} ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}
+      className={`bg-white dark:bg-zinc-900 rounded-xl p-3.5 select-none touch-pan-y cursor-pointer transition-shadow shadow-[var(--shadow-card)] dark:shadow-[var(--shadow-card-dark)] ${isDragging ? 'shadow-lg' : 'hover:shadow-md'} ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}
     >
       <div className="flex items-center gap-3 mb-2">
 
@@ -674,7 +674,7 @@ function SortableHabitCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
             {categoryColor && <span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: categoryColor }} />}
-            <p className="text-sm font-medium text-gray-800 dark:text-zinc-100 truncate">{habit.name}</p>
+            <p className="text-[15px] font-semibold text-gray-900 dark:text-zinc-100 truncate">{habit.name}</p>
           </div>
           {streak > 0 && (
             <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
@@ -1007,7 +1007,7 @@ function CategoryManager({
             <button
               disabled={!newName.trim() || saving}
               onClick={handleCreate}
-              className="px-3 py-2 bg-[#6366f1] text-white rounded-lg text-sm disabled:opacity-40 hover:bg-[#5254cc]">
+              className="px-3 py-2 bg-gradient-to-b from-[#6366f1] to-[#4f46e5] text-white rounded-lg text-sm disabled:opacity-40 hover:brightness-95">
               <Plus size={14} />
             </button>
           </div>
@@ -1238,7 +1238,7 @@ export default function HabitsPage() {
             <Tag size={14} />
           </button>
           <button onClick={() => { setEditingHabit(null); setFormOpen(true) }}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#6366f1] text-white rounded-lg text-sm hover:bg-[#5254cc] transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-b from-[#6366f1] to-[#4f46e5] text-white rounded-lg text-sm hover:brightness-95 transition-[filter]">
             <Plus size={14} />
             Nouvelle
           </button>
