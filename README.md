@@ -32,6 +32,8 @@ Personal productivity app — habit tracker and Kanban board. Built for personal
 - Clic droit → menu contextuel (nouvelle habitude / modifier / supprimer)
 - Modal confirmation avant suppression
 - Optimistic UI sur les toggles, rollback sur erreur
+- Drag-and-drop full-card (pas de poignée dédiée) : appui long sur mobile, clic-glisser sur desktop
+- Animations d'entrée/sortie des cartes, feedback tactile au clic — désactivées si `prefers-reduced-motion`
 
 ---
 
@@ -47,12 +49,13 @@ Personal productivity app — habit tracker and Kanban board. Built for personal
 - Stats temps par colonne (modal) — historique des transitions de colonne horodatées
 
 **Navigation**
-- Drag-and-drop full-card intra et inter-colonnes (MouseSensor + TouchSensor)
+- Drag-and-drop full-card intra et inter-colonnes (MouseSensor + TouchSensor, appui long sur mobile)
 - Filtre par priorité (toolbar)
 - Filtre par tag (toolbar + `?tag=` dans l'URL)
 - Clic droit → menu contextuel (nouvelle tâche / modifier)
 - Modal confirmation avant suppression
 - Position fractionnaire pour insertion sans réordonnage global
+- Animations d'entrée/sortie des cartes, feedback tactile au clic — désactivées si `prefers-reduced-motion`
 
 ---
 
@@ -102,7 +105,7 @@ npm run test:e2e    # Playwright E2E
 
 ## Schema DB
 
-6 migrations dans `migrations/` :
+8 migrations dans `migrations/` :
 
 | Table | Rôle |
 |-------|------|
@@ -111,5 +114,6 @@ npm run test:e2e    # Playwright E2E
 | `habit_categories` | Catégories avec couleur et position |
 | `tasks` | Tâches Kanban (priorité, colonne, tags, sous-tâches via `parent_task_id`) |
 | `task_column_history` | Historique des transitions de colonne (base des stats temps) |
-| `events` | Événements (table en DB, non implémentés en frontend) |
-| `notes` | Notes (table en DB, non implémentées en frontend) |
+| `notes` | Notes (table en DB, non implémentées en frontend — feature Notes retirée) |
+
+`events` a existé puis a été supprimée (migration `0008_drop_events.sql`).
