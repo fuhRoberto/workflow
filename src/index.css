@@ -100,9 +100,21 @@ html.dark ::-webkit-scrollbar-thumb {
   transform-origin: top;
 }
 
+@keyframes card-enter-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes card-exit-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: scale(0.96); }
+}
+
+.card-enter { animation: card-enter-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.card-exit  { animation: card-exit-out 0.18s ease-in both; }
+
 @media (prefers-reduced-motion: reduce) {
   .modal-overlay, .modal-sheet, .modal-centered, .context-menu-in,
-  .count-pop, .dropdown-in {
+  .count-pop, .dropdown-in, .card-enter, .card-exit {
     animation: none;
   }
 }

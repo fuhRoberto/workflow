@@ -615,13 +615,15 @@ function HabitForm({
 }
 
 function SortableHabitCard({
-  habit, today, onSetCount, onCardClick, categoryColor,
+  habit, today, onSetCount, onCardClick, categoryColor, isJustAdded, isExiting,
 }: {
   habit: HabitWithLogs
   today: string
   onSetCount: (habitId: string, date: string, count: number) => void
   onCardClick: () => void
   categoryColor?: string
+  isJustAdded?: boolean
+  isExiting?: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: habit.id,
@@ -659,7 +661,7 @@ function SortableHabitCard({
       {...(desktop ? listeners : {})}
       onClick={onCardClick}
       data-habit-id={habit.id}
-      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow ${isDragging ? 'shadow-lg' : 'shadow-sm'}`}
+      className={`bg-white dark:bg-zinc-900 rounded-xl border border-gray-100 dark:border-zinc-800 p-3 select-none cursor-pointer hover:border-gray-200 dark:hover:border-zinc-700 transition-shadow transition-transform duration-150 active:scale-[0.97] ${isDragging ? 'shadow-lg' : 'shadow-sm'} ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}
     >
       <div className="flex items-center gap-3 mb-2">
         {!desktop && (
@@ -1056,6 +1058,8 @@ export default function HabitsPage() {
   const [categories, setCategories] = useState<HabitCategory[]>([])
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
   const [showCategoryManager, setShowCategoryManager] = useState(false)
+  const [justAddedId, setJustAddedId] = useState<string | null>(null)
+  const [exitingIds, setExitingIds] = useState<Set<string>>(new Set())
   const today = todayUTC()
 
   useEffect(() => {
@@ -1140,6 +1144,8 @@ export default function HabitsPage() {
           body: JSON.stringify({ ...data, tags: [], position, category_id: data.category_id || null }),
         })
         setHabits(prev => [...prev, { ...r.habit, logs: [] }])
+        setJustAddedId(r.habit.id)
+        setTimeout(() => setJustAddedId(id => id === r.habit.id ? null : id), 220)
       }
       setFormOpen(false)
       setEditingHabit(null)
@@ -1159,12 +1165,21 @@ export default function HabitsPage() {
     if (!target) return
     setDeleteHabitTarget(null)
     setDetailHabit(null)
-    setHabits(prev => prev.filter(h => h.id !== target.id))
-    try {
-      await api(`/api/habits/${target.id}`, { method: 'DELETE' })
-    } catch {
-      loadHabits()
-    }
+    setExitingIds(prev => new Set(prev).add(target.id))
+    setTimeout(async () => {
+      setHabits(prev => prev.filter(h => h.id !== target.id))
+      try {
+        await api(`/api/habits/${target.id}`, { method: 'DELETE' })
+      } catch {
+        loadHabits()
+      } finally {
+        setExitingIds(prev => {
+          const next = new Set(prev)
+          next.delete(target.id)
+          return next
+        })
+      }
+    }, 180)
   }
 
   function handleHabitContextMenu(e: React.MouseEvent) {
@@ -1284,6 +1299,8 @@ export default function HabitsPage() {
                   onSetCount={setHabitCount}
                   onCardClick={() => setDetailHabit(habit)}
                   categoryColor={categories.find(c => c.id === habit.category_id)?.color}
+                  isJustAdded={habit.id === justAddedId}
+                  isExiting={exitingIds.has(habit.id)}
                 />
               ))}
             </ul>

@@ -398,7 +398,7 @@ function TaskForm({
 }
 
 function TaskCard({
-  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, isDragging = false, dragHandleProps,
+  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, isDragging = false, dragHandleProps, isJustAdded = false, isExiting = false,
 }: {
   task: Task
   onEdit: (t: Task) => void
@@ -407,6 +407,8 @@ function TaskCard({
   onSubtaskAdd?: (parentId: string, title: string) => void
   isDragging?: boolean
   dragHandleProps?: React.HTMLAttributes<HTMLElement>
+  isJustAdded?: boolean
+  isExiting?: boolean
 }) {
   const [subtaskExpanded, setSubtaskExpanded] = useState(false)
   const [newSubtask, setNewSubtask] = useState('')
@@ -418,8 +420,9 @@ function TaskCard({
 
   return (
     <div data-task-id={task.id}
-      className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow
-        ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}`}>
+      className={`bg-white dark:bg-zinc-900 border rounded-lg p-3 select-none transition-shadow transition-transform duration-150 active:scale-[0.97]
+        ${isDragging ? 'shadow-lg rotate-1 opacity-80' : 'shadow-sm border-gray-100 dark:border-zinc-800 hover:border-gray-200 dark:hover:border-zinc-700'}
+        ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}>
       <div className="flex items-start gap-2">
         {dragHandleProps && (
           <div {...dragHandleProps}
@@ -539,13 +542,15 @@ function TaskCard({
 }
 
 function SortableTaskCard({
-  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd,
+  task, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, justAddedId, exitingIds,
 }: {
   task: Task
   onEdit: (t: Task) => void
   onShowStats: (t: Task) => void
   onSubtaskToggle: (subtask: Task) => void
   onSubtaskAdd: (parentId: string, title: string) => void
+  justAddedId: string | null
+  exitingIds: Set<string>
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
@@ -568,13 +573,15 @@ function SortableTaskCard({
         onSubtaskToggle={onSubtaskToggle}
         onSubtaskAdd={onSubtaskAdd}
         dragHandleProps={desktop ? undefined : listeners}
+        isJustAdded={task.id === justAddedId}
+        isExiting={exitingIds.has(task.id)}
       />
     </div>
   )
 }
 
 function Column({
-  col, tasks, onAdd, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd,
+  col, tasks, onAdd, onEdit, onShowStats, onSubtaskToggle, onSubtaskAdd, justAddedId, exitingIds,
 }: {
   col: typeof COLUMNS[number]
   tasks: Task[]
@@ -583,6 +590,8 @@ function Column({
   onShowStats: (t: Task) => void
   onSubtaskToggle: (subtask: Task) => void
   onSubtaskAdd: (parentId: string, title: string) => void
+  justAddedId: string | null
+  exitingIds: Set<string>
 }) {
   const { setNodeRef, isOver } = useSortable({
     id: col.id,
@@ -617,6 +626,8 @@ function Column({
               onShowStats={onShowStats}
               onSubtaskToggle={onSubtaskToggle}
               onSubtaskAdd={onSubtaskAdd}
+              justAddedId={justAddedId}
+              exitingIds={exitingIds}
             />
           ))}
         </div>
@@ -690,6 +701,8 @@ export default function KanbanPage() {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; targetTaskId?: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
   const [statsTask, setStatsTask] = useState<Task | null>(null)
+  const [justAddedId, setJustAddedId] = useState<string | null>(null)
+  const [exitingIds, setExitingIds] = useState<Set<string>>(new Set())
 
   useEffect(() => { tasksRef.current = tasks }, [tasks])
 
@@ -783,6 +796,8 @@ export default function KanbanPage() {
         } else {
           setTasks(prev => [...prev, r.task])
         }
+        setJustAddedId(r.task.id)
+        setTimeout(() => setJustAddedId(id => id === r.task.id ? null : id), 220)
       }
       window.dispatchEvent(new CustomEvent('workflow-data-changed'))
       setFormOpen(false)
@@ -802,13 +817,22 @@ export default function KanbanPage() {
     setDeleteTarget(null)
     setFormOpen(false)
     setEditingTask(null)
-    try {
-      await api(`/api/tasks/${target.id}`, { method: 'DELETE' })
-      setTasks(prev => prev.filter(t => t.id !== target.id))
-      window.dispatchEvent(new CustomEvent('workflow-data-changed'))
-    } catch (e) {
-      setError(String(e))
-    }
+    setExitingIds(prev => new Set(prev).add(target.id))
+    setTimeout(async () => {
+      try {
+        await api(`/api/tasks/${target.id}`, { method: 'DELETE' })
+        setTasks(prev => prev.filter(t => t.id !== target.id))
+        window.dispatchEvent(new CustomEvent('workflow-data-changed'))
+      } catch (e) {
+        setError(String(e))
+      } finally {
+        setExitingIds(prev => {
+          const next = new Set(prev)
+          next.delete(target.id)
+          return next
+        })
+      }
+    }, 180)
   }
 
   async function handleSubtaskToggle(subtask: Task) {
@@ -976,6 +1000,8 @@ export default function KanbanPage() {
                 key={col.id}
                 col={col}
                 tasks={grouped[col.id]}
+                justAddedId={justAddedId}
+                exitingIds={exitingIds}
                 onAdd={openAdd}
                 onEdit={(t) => { setEditingTask(t); setFormOpen(true) }}
                 onShowStats={(t) => setStatsTask(t)}
