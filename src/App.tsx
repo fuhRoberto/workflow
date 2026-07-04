@@ -6,7 +6,7 @@ import KanbanPage from './pages/KanbanPage'
 export default function App() {
   return (
     <HashRouter>
-      <div className="flex h-screen overflow-hidden">
+      <div className="flex h-screen overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <Sidebar />
         <main className="flex-1 overflow-auto">
           <Routes>

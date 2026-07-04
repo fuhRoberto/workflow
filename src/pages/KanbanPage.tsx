@@ -692,7 +692,7 @@ export default function KanbanPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [defaultColumn, setDefaultColumn] = useState<TaskColumn>('todo')
-  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'all'>('all')
+  const [priorityFilter, setPriorityFilter] = useState<Set<TaskPriority>>(new Set())
   const [tagFilter, setTagFilter] = useState<string | null>(() => searchParams.get('tag') ?? null)
   const [activeId, setActiveId] = useState<string | null>(null)
   const dragInitialColRef = useRef<TaskColumn | null>(null)
@@ -737,7 +737,7 @@ export default function KanbanPage() {
   const kanbanSubtitle = `${activeTaskCount} tâche${activeTaskCount !== 1 ? 's' : ''} active${activeTaskCount !== 1 ? 's' : ''}`
 
   let filtered = tasks
-  if (priorityFilter !== 'all') filtered = filtered.filter(t => t.priority === priorityFilter)
+  if (priorityFilter.size > 0) filtered = filtered.filter(t => priorityFilter.has(t.priority))
   if (tagFilter) filtered = filtered.filter(t => t.tags.includes(tagFilter))
   const grouped = groupByColumn(filtered)
   const activeTask = activeId ? tasks.find(t => t.id === activeId) : null
@@ -960,14 +960,18 @@ export default function KanbanPage() {
             <p className="text-[13px] text-[#8b8b93] mt-1 font-medium">{kanbanSubtitle}</p>
           </div>
           <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto scrollbar-none pt-1.5 max-w-[60%]">
-            {(['all', 'low', 'medium', 'high'] as const).map(p => (
-              <button key={p} onClick={() => setPriorityFilter(p)}
+            {(['low', 'medium', 'high'] as const).map(p => (
+              <button key={p} onClick={() => setPriorityFilter(prev => {
+                const next = new Set(prev)
+                if (next.has(p)) next.delete(p); else next.add(p)
+                return next
+              })}
                 className={`wf-tab flex-none px-2.5 py-[5px] rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                  priorityFilter === p
+                  priorityFilter.has(p)
                     ? 'bg-[#6366f1] text-white'
                     : 'bg-white/[.045] border border-white/8 text-[#a8a8b0]'
                 }`}>
-                {p === 'all' ? 'Tout' : PRIORITY_LABELS[p as TaskPriority]}
+                {PRIORITY_LABELS[p]}
               </button>
             ))}
           </div>
