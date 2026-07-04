@@ -2,12 +2,12 @@ import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 
 const TAG_PALETTE = [
-  'bg-blue-900/40 text-blue-300',
-  'bg-purple-900/40 text-purple-300',
-  'bg-green-900/40 text-green-300',
-  'bg-orange-900/40 text-orange-300',
-  'bg-pink-900/40 text-pink-300',
-  'bg-teal-900/40 text-teal-300',
+  'bg-[rgba(59,130,246,0.16)] text-[#93c5fd]',
+  'bg-[rgba(168,85,247,0.16)] text-[#d8b4fe]',
+  'bg-[rgba(34,197,94,0.16)] text-[#86efac]',
+  'bg-[rgba(249,115,22,0.16)] text-[#fdba74]',
+  'bg-[rgba(236,72,153,0.16)] text-[#f9a8d4]',
+  'bg-[rgba(20,184,166,0.16)] text-[#5eead4]',
 ]
 
 export function tagColor(tag: string): string {

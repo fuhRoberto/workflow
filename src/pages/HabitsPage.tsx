@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  Plus, Flame, Edit2, Trash2, X, Tag, Check, ChevronDown, CheckSquare,
+  Plus, Flame, Edit2, Trash2, X, Tag, Check, ChevronDown,
   ChevronLeft, ChevronRight,
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
   Eye, Heart, Leaf, Moon, Music, Pencil, ShoppingCart, Smile,
@@ -32,6 +32,9 @@ type HabitFormData = {
 const CATEGORY_COLORS = [
   '#6b7280','#6366f1','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444','#8b5cf6',
 ]
+
+const RING_RADIUS = 19
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Activity, Apple, Bed, Bike, BookOpen, Brain, Coffee, Code2, Droplets, Dumbbell,
@@ -316,11 +319,11 @@ function HabitCalendar({
               onClick={() => handleDayClick(ds)}
               disabled={isFuture}
               className={[
-                'aspect-square rounded-lg flex flex-col items-center justify-center text-[10px] gap-0.5 transition-colors',
+                'aspect-square rounded-[10px] flex flex-col items-center justify-center text-[10px] gap-0.5 transition-colors',
                 isFuture ? 'opacity-20 cursor-default' :
                 done ? 'bg-[#6366f1] text-white' :
                 targetCount > 1 && count > 0 ? gridCellColor(count, targetCount) + ' text-white' :
-                isToday ? 'ring-1 ring-[#6366f1] text-[#6366f1] hover:bg-[#6366f1]/10' :
+                isToday ? 'ring-[1.5px] ring-inset ring-[#818cf8] text-[#a5b4fc] hover:bg-[#6366f1]/10' :
                 isPast ? 'text-zinc-400 hover:bg-zinc-800' :
                 'text-zinc-600 opacity-60 cursor-default',
               ].join(' ')}
@@ -356,43 +359,43 @@ function HabitDetailModal({
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end md:items-center justify-center z-50 modal-overlay"
+      className="fixed inset-0 bg-black/55 backdrop-blur-md flex items-end md:items-center justify-center z-50 modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-zinc-900 rounded-t-2xl md:rounded-2xl w-full max-w-lg shadow-2xl max-h-[92dvh] overflow-y-auto modal-sheet">
+      <div className="bg-[rgba(28,28,34,.78)] backdrop-blur-[32px] backdrop-saturate-[1.8] rounded-t-[28px] md:rounded-[28px] border border-white/[.14] w-full max-w-lg shadow-2xl max-h-[92dvh] overflow-y-auto modal-sheet">
         <div className="flex items-start gap-3 p-5 pb-3">
-          <div className="w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center shrink-0">
+          <div className="w-[52px] h-[52px] rounded-[18px] border border-white/8 flex items-center justify-center shrink-0" style={{ background: 'rgba(99,102,241,.16)' }}>
             {HabitIcon
-              ? <HabitIcon size={24} className="text-[#6366f1]" />
+              ? <HabitIcon size={24} className="text-[#a5b4fc]" />
               : <span className="text-lg font-bold text-gray-400">{habit.name.slice(0, 1).toUpperCase()}</span>
             }
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="text-base font-semibold text-zinc-50">{habit.name}</h2>
+            <h2 className="text-lg font-bold tracking-[-0.02em] text-[#fafafa]">{habit.name}</h2>
             {habit.description && (
               <p className="text-sm text-zinc-500 mt-0.5">{habit.description}</p>
             )}
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className="text-xs text-zinc-500">
+            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+              <span className="text-[11px] text-[#8b8b93] font-semibold bg-white/6 px-2 py-[3px] rounded-full">
                 {habit.frequency === 'daily' ? 'Quotidien' : 'Hebdomadaire'}
               </span>
               {targetCount > 1 && (
-                <span className="text-xs text-zinc-500">· {targetCount}×/{habit.frequency === 'weekly' ? 'semaine' : 'jour'}</span>
+                <span className="text-[11px] text-[#8b8b93] font-semibold bg-white/6 px-2 py-[3px] rounded-full">{targetCount}×/{habit.frequency === 'weekly' ? 'semaine' : 'jour'}</span>
               )}
               {streak > 0 && (
-                <span className="flex items-center gap-0.5 text-xs text-orange-500 font-medium">
-                  <Flame size={11} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
+                <span className="flex items-center gap-[3px] text-xs text-[#fb923c] font-bold">
+                  <Flame size={12} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
                 </span>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-0.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button onClick={onEdit}
-              className="p-2 rounded-lg text-gray-400 hover:text-[#6366f1] hover:bg-zinc-800 transition-colors">
+              className="wf-btn p-2 rounded-[10px] bg-white/6 border border-white/[.07] text-[#c7c7cf] transition-transform">
               <Edit2 size={14} />
             </button>
             <button onClick={onClose}
-              className="p-2 rounded-lg text-gray-400 hover:text-zinc-300 hover:bg-zinc-800 transition-colors">
+              className="wf-btn p-2 rounded-[10px] bg-white/6 border border-white/[.07] text-[#c7c7cf] transition-transform">
               <X size={14} />
             </button>
           </div>
@@ -443,7 +446,7 @@ function CategorySelectField({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center gap-2 border border-zinc-700 rounded-lg px-3 py-2 text-sm bg-zinc-800 text-zinc-100 outline-none hover:border-zinc-600 transition-colors"
+        className="w-full flex items-center gap-2 border border-white/[.09] rounded-xl px-[13px] py-2.5 text-sm bg-white/[.04] text-[#f4f4f5] outline-none transition-colors"
       >
         {current
           ? <><span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: current.color }} />{current.name}</>
@@ -452,11 +455,11 @@ function CategorySelectField({
         <ChevronDown size={12} className={`text-gray-400 ml-auto transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="dropdown-in absolute top-full left-0 right-0 mt-1 bg-zinc-800 border border-zinc-700 rounded-lg shadow-lg z-20 overflow-hidden">
+        <div className="dropdown-in absolute top-full left-0 right-0 mt-1 bg-[#1c1c22] border border-white/[.09] rounded-xl shadow-lg z-20 overflow-hidden">
           <button
             type="button"
             onClick={() => { onChange(''); setOpen(false) }}
-            className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-700 flex items-center justify-between transition-colors
+            className={`w-full text-left px-3 py-2.5 text-sm hover:bg-white/6 flex items-center justify-between transition-colors
               ${value === '' ? 'text-[#6366f1]' : 'text-zinc-200'}`}
           >
             Sans catégorie
@@ -467,7 +470,7 @@ function CategorySelectField({
               key={c.id}
               type="button"
               onClick={() => { onChange(c.id); setOpen(false) }}
-              className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-700 flex items-center gap-2 transition-colors
+              className={`w-full text-left px-3 py-2.5 text-sm hover:bg-white/6 flex items-center gap-2 transition-colors
                 ${c.id === value ? 'text-[#6366f1]' : 'text-zinc-200'}`}
             >
               <span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: c.color }} />
@@ -506,16 +509,18 @@ function HabitForm({
     try { await onSave(form) } finally { setSaving(false) }
   }
 
+  const fieldClass = "border border-white/[.09] rounded-xl px-[13px] py-2.5 text-sm outline-none focus:border-[#6366f1] bg-white/[.04] text-[#f4f4f5]"
+
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-end md:items-center justify-center z-[60] modal-overlay"
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-end md:items-center justify-center z-[60] modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-zinc-900 rounded-t-2xl md:rounded-2xl w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
+      <div className="bg-[rgba(28,28,34,.78)] backdrop-blur-[32px] backdrop-saturate-[1.8] rounded-t-[28px] md:rounded-[28px] border border-white/[.14] w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-base text-zinc-50">
+          <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#fafafa]">
             {initial ? "Modifier l'habitude" : 'Nouvelle habitude'}
           </h2>
-          <button onClick={onClose} className="text-gray-300 hover:text-zinc-400">
-            <X size={16} />
+          <button onClick={onClose} className="wf-btn bg-white/6 rounded-[9px] p-[7px] text-[#c7c7cf] transition-transform">
+            <X size={14} />
           </button>
         </div>
 
@@ -524,13 +529,13 @@ function HabitForm({
             value={form.name}
             onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             onKeyDown={e => e.key === 'Enter' && handleSave()}
-            className="border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-zinc-800 text-zinc-100"
+            className={fieldClass}
           />
           <textarea placeholder="Description"
             value={form.description}
             onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
             rows={2}
-            className="border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] resize-none bg-zinc-800 text-zinc-100"
+            className={`${fieldClass} resize-none`}
           />
 
           {categories.length > 0 && (
@@ -542,15 +547,15 @@ function HabitForm({
           )}
 
           <div>
-            <p className="text-xs text-zinc-400 mb-2">Icône</p>
+            <p className="text-[11px] text-[#8b8b93] font-semibold uppercase tracking-[.04em] mb-2">Icône</p>
             <div className="flex flex-wrap gap-2 justify-center">
               {PRESET_ICONS.map(({ name, Icon }) => (
                 <button key={name} type="button"
                   onClick={() => setForm(f => ({ ...f, icon: f.icon === name ? '' : name }))}
-                  className={`p-2 rounded-lg transition-colors ${
+                  className={`wf-btn p-[9px] rounded-[11px] transition-transform ${
                     form.icon === name
                       ? 'bg-[#6366f1] text-white'
-                      : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                      : 'bg-white/5 text-[#a1a1aa]'
                   }`}>
                   <Icon size={16} />
                 </button>
@@ -560,15 +565,15 @@ function HabitForm({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-xs text-zinc-400 mb-1">Fréquence</p>
-              <div className="flex rounded-lg border border-zinc-700 overflow-hidden">
+              <p className="text-[11px] text-[#8b8b93] font-semibold uppercase tracking-[.04em] mb-1.5">Fréquence</p>
+              <div className="flex rounded-[11px] bg-white/5 border border-white/8 overflow-hidden p-[3px]">
                 {(['daily', 'weekly'] as const).map(f => (
                   <button key={f} type="button"
                     onClick={() => setForm(fd => ({ ...fd, frequency: f }))}
-                    className={`flex-1 py-1.5 text-[10px] transition-colors ${
+                    className={`flex-1 py-[7px] rounded-[9px] text-[10px] font-bold transition-colors ${
                       form.frequency === f
                         ? 'bg-[#6366f1] text-white'
-                        : 'text-zinc-400 hover:bg-zinc-800'
+                        : 'text-[#a1a1aa]'
                     }`}>
                     {f === 'daily' ? 'Quotidien' : 'Hebdomadaire'}
                   </button>
@@ -576,12 +581,12 @@ function HabitForm({
               </div>
             </div>
             <div>
-              <p className="text-xs text-zinc-400 mb-1">{form.frequency === 'weekly' ? 'Objectif / semaine' : 'Objectif / jour'}</p>
-              <div className="flex items-center gap-2 border border-zinc-700 rounded-lg px-3 py-1.5">
+              <p className="text-[11px] text-[#8b8b93] font-semibold uppercase tracking-[.04em] mb-1.5">{form.frequency === 'weekly' ? 'Objectif / semaine' : 'Objectif / jour'}</p>
+              <div className={`flex items-center gap-2 ${fieldClass} py-[6px]`}>
                 <button type="button"
                   onClick={() => setForm(f => ({ ...f, target_count: Math.max(1, f.target_count - 1) }))}
                   className="text-gray-400 hover:text-zinc-200 text-lg leading-none">−</button>
-                <span className="flex-1 text-center text-sm font-medium text-zinc-100">{form.target_count}</span>
+                <span className="flex-1 text-center text-sm font-semibold text-[#f4f4f5]">{form.target_count}</span>
                 <button type="button"
                   onClick={() => setForm(f => ({ ...f, target_count: Math.min(f.frequency === 'weekly' ? 7 : Infinity, f.target_count + 1) }))}
                   disabled={form.frequency === 'weekly' && form.target_count >= 7}
@@ -593,18 +598,18 @@ function HabitForm({
 
         <div className="flex gap-2 mt-5">
           <button onClick={onClose}
-            className="flex-1 py-2 rounded-lg border border-zinc-700 text-sm text-zinc-400 hover:bg-zinc-800">
+            className="wf-btn flex-1 py-3 rounded-[13px] border border-white/10 bg-white/[.04] text-sm font-semibold text-[#a1a1aa] transition-transform">
             Annuler
           </button>
           <button disabled={!form.name.trim() || saving} onClick={handleSave}
-            className="flex-1 py-2 rounded-lg bg-gradient-to-b from-[#6366f1] to-[#4f46e5] text-white text-sm disabled:opacity-40 hover:brightness-95">
+            className="wf-btn flex-1 py-3 rounded-[13px] bg-[#6366f1] text-white text-sm font-bold shadow-[0_2px_6px_rgba(0,0,0,.4)] disabled:opacity-40 transition-transform">
             {saving ? '…' : 'Enregistrer'}
           </button>
         </div>
 
         {initial && onDeleteRequest && (
           <button onClick={onDeleteRequest}
-            className="w-full mt-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-900/20 transition-colors">
+            className="w-full mt-3 py-2.5 rounded-[10px] text-[13.5px] font-semibold text-[#f87171] transition-colors">
             <Trash2 size={13} className="inline mr-1" />
             Supprimer l'habitude
           </button>
@@ -652,6 +657,9 @@ function SortableHabitCard({
     opacity: isDragging ? 0 : 1,
   }
 
+  const progressVal = habit.frequency === 'weekly' ? curWeekTotal : todayCount
+  const ringPct = targetCount > 0 ? Math.min(progressVal / targetCount, 1) : 1
+
   return (
     <li
       ref={setNodeRef}
@@ -660,24 +668,37 @@ function SortableHabitCard({
       {...listeners}
       onClick={onCardClick}
       data-habit-id={habit.id}
-      className={`bg-zinc-900 rounded-xl p-3.5 select-none touch-pan-y cursor-pointer transition-shadow shadow-[var(--shadow-card)] ${isDragging ? 'shadow-lg' : 'hover:shadow-md'} ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}
+      className={`wf-card bg-[#15151a] border border-white/8 rounded-[18px] p-3.5 select-none touch-pan-y cursor-grab ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}
     >
       <div className="flex items-center gap-3 mb-2">
 
-        <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center shrink-0">
-          {HabitIcon
-            ? <HabitIcon size={20} className={done ? 'text-[#6366f1]' : 'text-zinc-500'} />
-            : <span className="text-sm font-bold text-gray-400">{habit.name.slice(0, 1).toUpperCase()}</span>
-          }
+        <div className="relative w-[46px] h-[46px] shrink-0">
+          <svg width="46" height="46" viewBox="0 0 46 46" className="absolute inset-0 -rotate-90">
+            <circle cx="23" cy="23" r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="3" />
+            <circle cx="23" cy="23" r={RING_RADIUS} fill="none" stroke="#6366f1" strokeWidth="3" strokeLinecap="round"
+              strokeDasharray={RING_CIRCUMFERENCE}
+              strokeDashoffset={RING_CIRCUMFERENCE - RING_CIRCUMFERENCE * ringPct}
+              style={{ transition: 'stroke-dashoffset .5s cubic-bezier(.16,1,.3,1)' }}
+            />
+          </svg>
+          <div
+            className="absolute inset-[5px] rounded-full flex items-center justify-center"
+            style={{ background: done ? 'rgba(99,102,241,.16)' : 'rgba(255,255,255,.05)' }}
+          >
+            {HabitIcon
+              ? <HabitIcon size={18} className={done ? 'text-[#a5b4fc]' : 'text-[#8b8b93]'} />
+              : <span className="text-sm font-bold text-gray-400">{habit.name.slice(0, 1).toUpperCase()}</span>
+            }
+          </div>
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
             {categoryColor && <span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: categoryColor }} />}
-            <p className="text-[15px] font-semibold text-zinc-100 truncate">{habit.name}</p>
+            <p className="text-[15.5px] font-[650] text-[#f5f5f7] truncate">{habit.name}</p>
           </div>
           {streak > 0 && (
-            <p className="text-xs text-orange-500 flex items-center gap-0.5 mt-0.5">
+            <p className="text-xs text-[#fb923c] flex items-center gap-0.5 mt-0.5">
               <Flame size={10} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
             </p>
           )}
@@ -690,11 +711,11 @@ function SortableHabitCard({
                 onPointerDown={e => e.stopPropagation()}
                 onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, 0) }}
                 disabled={todayCount === 0}
-                className="w-7 h-7 rounded-lg bg-zinc-800 text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-zinc-700 transition-colors">
+                className="wf-btn w-[26px] h-[26px] rounded-[9px] bg-white/6 border border-white/[.07] text-[#a1a1aa] flex items-center justify-center text-base disabled:opacity-30 transition-transform">
                 −
               </button>
-              <div className={`w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
-                done ? 'bg-[#6366f1] text-white' : 'bg-zinc-800 text-zinc-300'
+              <div className={`w-[38px] h-[26px] rounded-[9px] flex items-center justify-center text-xs font-medium ${
+                done ? 'bg-[#6366f1] text-white' : 'bg-white/6 text-[#d4d4d8]'
               }`}>
                 {curWeekTotal}/{targetCount}
               </div>
@@ -702,7 +723,7 @@ function SortableHabitCard({
                 onPointerDown={e => e.stopPropagation()}
                 onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, 1) }}
                 disabled={todayCount >= 1}
-                className="w-7 h-7 rounded-lg bg-zinc-800 text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-zinc-700 transition-colors">
+                className="wf-btn w-[26px] h-[26px] rounded-[9px] bg-white/6 border border-white/[.07] text-[#a1a1aa] flex items-center justify-center text-base disabled:opacity-30 transition-transform">
                 +
               </button>
             </div>
@@ -712,13 +733,13 @@ function SortableHabitCard({
                 onPointerDown={e => e.stopPropagation()}
                 onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, Math.max(0, todayCount - 1)) }}
                 disabled={todayCount === 0}
-                className="w-7 h-7 rounded-lg bg-zinc-800 text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-zinc-700 transition-colors">
+                className="wf-btn w-[26px] h-[26px] rounded-[9px] bg-white/6 border border-white/[.07] text-[#a1a1aa] flex items-center justify-center text-base disabled:opacity-30 transition-transform">
                 −
               </button>
               <div
                 key={animKey}
-                className={`${animKey > 0 ? 'count-pop ' : ''}w-10 h-7 rounded-lg flex items-center justify-center text-xs font-medium ${
-                  done ? 'bg-[#6366f1] text-white' : 'bg-zinc-800 text-zinc-300'
+                className={`${animKey > 0 ? 'count-pop ' : ''}w-[38px] h-[26px] rounded-[9px] flex items-center justify-center text-xs font-medium ${
+                  done ? 'bg-[#6366f1] text-white' : 'bg-white/6 text-[#d4d4d8]'
                 }`}
               >
                 {todayCount}/{targetCount}
@@ -727,7 +748,7 @@ function SortableHabitCard({
                 onPointerDown={e => e.stopPropagation()}
                 onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, todayCount + 1) }}
                 disabled={done}
-                className="w-7 h-7 rounded-lg bg-zinc-800 text-zinc-400 flex items-center justify-center text-base disabled:opacity-30 hover:bg-zinc-700 transition-colors">
+                className="wf-btn w-[26px] h-[26px] rounded-[9px] bg-white/6 border border-white/[.07] text-[#a1a1aa] flex items-center justify-center text-base disabled:opacity-30 transition-transform">
                 +
               </button>
             </div>
@@ -735,8 +756,8 @@ function SortableHabitCard({
             <button
               onPointerDown={e => e.stopPropagation()}
               onClick={e => { e.stopPropagation(); onSetCount(habit.id, today, todayCount >= 1 ? 0 : 1) }}
-              className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-colors ${
-                done ? 'bg-[#6366f1] border-[#6366f1]' : 'border-zinc-700 hover:border-[#6366f1]'
+              className={`wf-btn w-8 h-8 rounded-full flex items-center justify-center transition-transform ${
+                done ? 'bg-[#6366f1]' : 'border-2 border-white/[.14]'
               }`}>
               {done && (
                 <svg viewBox="0 0 10 8" className="w-3 h-3">
@@ -943,12 +964,12 @@ function CategoryManager({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-[60] p-4 modal-overlay"
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center z-[60] p-4 modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-zinc-900 rounded-xl w-full max-w-sm p-5 shadow-xl max-h-[80dvh] flex flex-col modal-centered">
+      <div className="bg-[#16161c] rounded-[22px] w-full max-w-sm p-5 shadow-[0_12px_32px_rgba(0,0,0,.4)] max-h-[80dvh] flex flex-col modal-centered">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-base text-zinc-50">Catégories</h2>
-          <button onClick={onClose} className="text-gray-300 hover:text-zinc-400"><X size={16} /></button>
+          <h2 className="text-base font-bold tracking-[-0.01em] text-[#fafafa]">Catégories</h2>
+          <button onClick={onClose} className="wf-btn bg-white/6 rounded-[9px] p-[7px] text-[#c7c7cf] transition-transform"><X size={14} /></button>
         </div>
 
         {catError && (
@@ -985,8 +1006,8 @@ function CategoryManager({
           </DndContext>
         </div>
 
-        <div className="border-t border-zinc-800 pt-4">
-          <p className="text-xs text-zinc-400 mb-2">Nouvelle catégorie</p>
+        <div className="border-t border-white/[.07] pt-4 mt-2">
+          <p className="text-[11px] text-[#8b8b93] font-semibold uppercase tracking-[.04em] mb-2">Nouvelle catégorie</p>
           <div className="flex gap-2 mb-2">
             {CATEGORY_COLORS.map(color => (
               <button key={color} type="button"
@@ -1002,12 +1023,12 @@ function CategoryManager({
               value={newName}
               onChange={e => setNewName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleCreate()}
-              className="flex-1 border border-zinc-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#6366f1] bg-zinc-800 text-zinc-100"
+              className="flex-1 border border-white/[.09] rounded-xl px-[13px] py-2.5 text-sm outline-none focus:border-[#6366f1] bg-white/[.04] text-[#f4f4f5]"
             />
             <button
               disabled={!newName.trim() || saving}
               onClick={handleCreate}
-              className="px-3 py-2 bg-gradient-to-b from-[#6366f1] to-[#4f46e5] text-white rounded-lg text-sm disabled:opacity-40 hover:brightness-95">
+              className="wf-btn px-3.5 py-2.5 bg-[#6366f1] text-white rounded-xl text-sm shadow-[0_2px_6px_rgba(0,0,0,.4)] disabled:opacity-40 transition-transform">
               <Plus size={14} />
             </button>
           </div>
@@ -1015,19 +1036,19 @@ function CategoryManager({
       </div>
 
       {confirmDeleteId && (
-        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-10 rounded-xl">
-          <div className="bg-zinc-900 rounded-xl p-5 w-72 shadow-xl">
-            <h3 className="font-semibold text-sm text-zinc-50 mb-1">Supprimer la catégorie ?</h3>
-            <p className="text-xs text-zinc-400 mb-4">
+        <div className="absolute inset-0 bg-black/45 backdrop-blur-md flex items-center justify-center z-10 rounded-[22px]">
+          <div className="bg-[#16161c] rounded-[20px] p-6 w-72 shadow-[0_12px_32px_rgba(0,0,0,.4)]">
+            <h3 className="text-[16px] font-bold tracking-[-0.01em] text-[#fafafa] mb-2">Supprimer la catégorie ?</h3>
+            <p className="text-[13.5px] text-[#8b8b93] mb-5">
               {habits.filter(h => h.category_id === confirmDeleteId).length} habitudes utilisent cette catégorie.
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-2.5">
               <button onClick={() => setConfirmDeleteId(null)}
-                className="flex-1 py-2 rounded-lg border border-zinc-700 text-xs text-zinc-400 hover:bg-zinc-800">
+                className="wf-btn flex-1 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-[#a1a1aa] transition-transform">
                 Annuler
               </button>
               <button onClick={() => handleDelete(confirmDeleteId)}
-                className="flex-1 py-2 rounded-lg bg-red-500 text-white text-xs hover:bg-red-600">
+                className="wf-btn flex-1 py-2.5 rounded-xl bg-[#ef4444] text-white text-sm font-bold transition-transform">
                 Supprimer
               </button>
             </div>
@@ -1221,6 +1242,16 @@ export default function HabitsPage() {
     .filter(h => selectedCategoryId === null || h.category_id === selectedCategoryId)
     .sort((a, b) => a.position - b.position)
 
+  const doneTodayCount = habits.filter(h => {
+    const target = h.target_count ?? 1
+    if (h.frequency === 'weekly') {
+      const cw = weekStart(today)
+      return h.logs.filter(l => l.count > 0 && weekStart(l.date) === cw).length >= target
+    }
+    return getLogCount(h.logs, today) >= target
+  }).length
+  const habitsSubtitle = habits.length > 0 ? `${doneTodayCount}/${habits.length} complétées aujourd'hui` : 'Aucune habitude'
+
   if (loading) return (
     <div className="flex items-center justify-center h-full">
       <div className="w-8 h-8 border-2 border-zinc-700 border-t-indigo-500 rounded-full animate-spin" />
@@ -1229,30 +1260,34 @@ export default function HabitsPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleHabitContextMenu}>
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800 shrink-0">
-        <CheckSquare size={20} className="text-[#6366f1] shrink-0" />
-        <div className="flex items-center gap-2">
-          <button onClick={() => setShowCategoryManager(true)}
-            title="Catégories"
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm text-zinc-400 hover:bg-zinc-800 transition-colors">
-            <Tag size={14} />
-          </button>
-          <button onClick={() => { setEditingHabit(null); setFormOpen(true) }}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-b from-[#6366f1] to-[#4f46e5] text-white rounded-lg text-sm hover:brightness-95 transition-[filter]">
-            <Plus size={14} />
-            Nouvelle
-          </button>
+      <div className="px-5 pt-3.5 pb-3 shrink-0">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-[30px] font-[750] tracking-[-0.03em] text-[#fafafa] m-0 leading-[1.05]">Habitudes</h1>
+            <p className="text-[13px] text-[#8b8b93] mt-1 font-medium">{habitsSubtitle}</p>
+          </div>
+          <div className="flex items-center gap-2 mt-0.5">
+            <button onClick={() => setShowCategoryManager(true)}
+              title="Catégories"
+              className="wf-btn w-[34px] h-[34px] rounded-xl bg-white/6 border border-white/8 flex items-center justify-center transition-transform">
+              <Tag size={15} className="text-[#c7c7cf]" />
+            </button>
+            <button onClick={() => { setEditingHabit(null); setFormOpen(true) }}
+              className="wf-btn w-[34px] h-[34px] rounded-xl bg-[#6366f1] flex items-center justify-center shadow-[0_1px_3px_rgba(0,0,0,.4)] transition-transform">
+              <Plus size={16} strokeWidth={2.4} className="text-white" />
+            </button>
+          </div>
         </div>
       </div>
 
       {categories.length > 0 && (
-        <div className="flex gap-2 px-4 py-2 overflow-x-auto scrollbar-none border-b border-zinc-800 shrink-0">
+        <div className="flex gap-2 px-5 pb-3.5 overflow-x-auto scrollbar-none shrink-0">
           <button
             onClick={() => setSelectedCategoryId(null)}
-            className={`flex-none px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+            className={`wf-tab flex-none px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap transition-colors ${
               selectedCategoryId === null
                 ? 'bg-[#6366f1] text-white'
-                : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                : 'bg-white/[.045] border border-white/8 text-[#a8a8b0]'
             }`}>
             Toutes
           </button>
@@ -1260,13 +1295,13 @@ export default function HabitsPage() {
             <button
               key={cat.id}
               onClick={() => setSelectedCategoryId(prev => prev === cat.id ? null : cat.id)}
-              className={`flex-none flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+              className={`wf-tab flex-none flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap transition-colors ${
                 selectedCategoryId === cat.id
                   ? 'text-white'
-                  : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                  : 'bg-white/[.045] border border-white/8 text-[#a8a8b0]'
               }`}
               style={selectedCategoryId === cat.id ? { backgroundColor: cat.color } : {}}>
-              <span className="w-1.5 h-1.5 rounded-full flex-none" style={{ backgroundColor: selectedCategoryId === cat.id ? 'rgba(255,255,255,0.7)' : cat.color }} />
+              <span className="w-1.5 h-1.5 rounded-full flex-none" style={{ backgroundColor: selectedCategoryId === cat.id ? 'rgba(255,255,255,0.8)' : cat.color }} />
               {cat.name}
             </button>
           ))}
@@ -1277,7 +1312,7 @@ export default function HabitsPage() {
         <div className="bg-red-50 text-red-600 text-sm p-3 mx-4 mt-3 rounded-lg">{error}</div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4 pb-24 md:pb-4">
+      <div className="flex-1 overflow-y-auto p-4 pb-28 md:pb-4">
         <DndContext
           sensors={sensors}
           onDragStart={handleDragStart}
@@ -1302,7 +1337,7 @@ export default function HabitsPage() {
 
           <DragOverlay>
             {activeHabit && (
-              <div className="bg-zinc-900 rounded-xl border border-zinc-800 p-3 shadow-xl opacity-90">
+              <div className="bg-[#15151a] rounded-[18px] border border-white/8 p-3 shadow-xl opacity-90">
                 <p className="text-sm font-medium text-zinc-100">{activeHabit.name}</p>
               </div>
             )}
@@ -1341,17 +1376,17 @@ export default function HabitsPage() {
       )}
 
       {deleteHabitTarget && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[70] p-4 modal-overlay">
-          <div className="bg-zinc-900 rounded-xl p-6 w-80 shadow-xl text-zinc-50 modal-centered">
-            <h3 className="font-semibold mb-2">Supprimer cette habitude ?</h3>
-            <p className="text-sm text-zinc-400 mb-5">Cette action est irréversible.</p>
-            <div className="flex gap-3">
+        <div className="fixed inset-0 bg-black/45 backdrop-blur-md flex items-center justify-center z-[70] p-4 modal-overlay">
+          <div className="bg-[#16161c] rounded-[20px] p-6 w-80 shadow-[0_12px_32px_rgba(0,0,0,.4)] text-[#fafafa] modal-centered">
+            <h3 className="text-[16px] font-bold tracking-[-0.01em] mb-2">Supprimer cette habitude ?</h3>
+            <p className="text-[13.5px] text-[#8b8b93] mb-5">Cette action est irréversible.</p>
+            <div className="flex gap-2.5">
               <button onClick={() => setDeleteHabitTarget(null)}
-                className="flex-1 py-2 rounded-lg border border-zinc-700 text-sm text-zinc-400 hover:bg-zinc-800">
+                className="wf-btn flex-1 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-[#a1a1aa] transition-transform">
                 Annuler
               </button>
               <button onClick={confirmDeleteHabit}
-                className="flex-1 py-2 rounded-lg bg-red-500 text-white text-sm hover:bg-red-600">
+                className="wf-btn flex-1 py-2.5 rounded-xl bg-[#ef4444] text-white text-sm font-bold transition-transform">
                 Supprimer
               </button>
             </div>
