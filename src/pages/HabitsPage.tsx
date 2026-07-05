@@ -4,7 +4,7 @@ import {
   type DragStartEvent, type DragEndEvent,
 } from '@dnd-kit/core'
 import {
-  SortableContext, useSortable, verticalListSortingStrategy,
+  SortableContext, useSortable, verticalListSortingStrategy, rectSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
@@ -770,14 +770,7 @@ function SortableHabitCard({
       </div>
 
       <div className="mt-2">
-        <>
-          <div className="sm:hidden">
-            <YearGrid logs={habit.logs} targetCount={habit.frequency === 'weekly' ? 1 : targetCount} today={today} weeks={26} />
-          </div>
-          <div className="hidden sm:block">
-            <YearGrid logs={habit.logs} targetCount={habit.frequency === 'weekly' ? 1 : targetCount} today={today} weeks={53} />
-          </div>
-        </>
+        <YearGrid logs={habit.logs} targetCount={habit.frequency === 'weekly' ? 1 : targetCount} today={today} weeks={26} />
       </div>
     </li>
   )
@@ -1269,12 +1262,14 @@ export default function HabitsPage() {
           <div className="flex items-center gap-2 mt-0.5">
             <button onClick={() => setShowCategoryManager(true)}
               title="Catégories"
-              className="wf-btn w-[34px] h-[34px] rounded-xl bg-white/6 border border-white/8 flex items-center justify-center transition-transform">
+              className="wf-btn w-[34px] h-[34px] md:w-auto md:h-auto md:px-4 md:py-2 rounded-xl md:rounded-full bg-white/6 border border-white/8 flex items-center justify-center md:gap-1.5 transition-transform">
               <Tag size={15} className="text-[#c7c7cf]" />
+              <span className="hidden md:inline text-[13px] font-semibold text-[#c7c7cf]">Catégories</span>
             </button>
             <button onClick={() => { setEditingHabit(null); setFormOpen(true) }}
-              className="wf-btn w-[34px] h-[34px] rounded-xl bg-[#6366f1] flex items-center justify-center shadow-[0_1px_3px_rgba(0,0,0,.4)] transition-transform">
+              className="wf-btn w-[34px] h-[34px] md:w-auto md:h-auto md:px-4 md:py-2 rounded-xl md:rounded-full bg-[#6366f1] flex items-center justify-center md:gap-1.5 shadow-[0_1px_3px_rgba(0,0,0,.4)] transition-transform">
               <Plus size={16} strokeWidth={2.4} className="text-white" />
+              <span className="hidden md:inline text-[13px] font-semibold text-white">Nouvelle habitude</span>
             </button>
           </div>
         </div>
@@ -1318,8 +1313,8 @@ export default function HabitsPage() {
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
-          <SortableContext items={displayedHabits.map(h => h.id)} strategy={verticalListSortingStrategy}>
-            <ul className="flex flex-col gap-3 max-w-xl mx-auto">
+          <SortableContext items={displayedHabits.map(h => h.id)} strategy={rectSortingStrategy}>
+            <ul className="flex flex-col gap-3 max-w-xl mx-auto md:grid md:grid-cols-2 md:gap-4 md:max-w-none lg:grid-cols-3">
               {displayedHabits.map(habit => (
                 <SortableHabitCard
                   key={habit.id}
