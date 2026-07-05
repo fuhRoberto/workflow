@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors,
@@ -121,12 +122,15 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
   })
   const ref = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const [panelStyle, setPanelStyle] = useState<{ bottom: number; left: number; width: number } | null>(null)
 
   useEffect(() => {
     if (!open) return
     function handler(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      const t = e.target as Node
+      if (ref.current?.contains(t) || panelRef.current?.contains(t)) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
@@ -185,8 +189,8 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
         )}
       </button>
 
-      {open && panelStyle && (
-        <div className="dropdown-in fixed bg-[#1c1c22] border border-white/[.09] rounded-xl shadow-xl z-[200] p-3" style={panelStyle}>
+      {open && panelStyle && createPortal(
+        <div ref={panelRef} className="dropdown-in fixed bg-[#1c1c22] border border-white/[.09] rounded-xl shadow-xl z-[200] p-3" style={panelStyle}>
           <div className="flex items-center justify-between mb-2">
             <button type="button" onClick={() => navigate(-1)}
               className="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors">
@@ -236,7 +240,8 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
               Effacer la date
             </button>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
