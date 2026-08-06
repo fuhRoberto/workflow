@@ -16,6 +16,7 @@ import {
 import type { Task, TaskColumn, TaskPriority } from '../types'
 import { groupByColumn, nextPosition, positionBetween } from '../kanban/kanbanUtils'
 import TagInput, { tagColor } from '../components/TagInput'
+import { api, isDesktop, todayUTC } from '../lib/api'
 
 const COLUMNS: { id: TaskColumn; label: string; color: string }[] = [
   { id: 'idea',        label: 'Idée',     color: '#a1a1aa' },
@@ -41,12 +42,6 @@ const MONTH_NAMES = [
   'Juillet','Août','Septembre','Octobre','Novembre','Décembre',
 ]
 
-async function api<T>(url: string, opts?: RequestInit): Promise<T> {
-  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts })
-  if (!res.ok) throw new Error(await res.text())
-  return res.json() as Promise<T>
-}
-
 type FormData = {
   title: string
   description: string
@@ -55,10 +50,6 @@ type FormData = {
   due_date: string
   tags: string[]
   subtaskDrafts?: string[]
-}
-
-function isDesktop(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
 }
 
 function SelectField<T extends string>({
@@ -120,6 +111,7 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
     const d = value ? new Date(value + 'T00:00:00') : new Date()
     return { year: d.getFullYear(), month: d.getMonth() }
   })
+  const today = todayUTC()
   const ref = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -147,7 +139,6 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
   const { year, month } = view
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   const firstDOW = (new Date(year, month, 1).getDay() + 6) % 7
-  const today = new Date().toISOString().slice(0, 10)
 
   const cells: (number | null)[] = []
   for (let i = 0; i < firstDOW; i++) cells.push(null)
@@ -419,7 +410,7 @@ function TaskCard({
 }) {
   const [subtaskExpanded, setSubtaskExpanded] = useState(false)
   const [newSubtask, setNewSubtask] = useState('')
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayUTC()
   const overdue = task.due_date && task.due_date < today
     && task.column_id !== 'done' && task.column_id !== 'archived'
   const subtasks = task.subtasks ?? []

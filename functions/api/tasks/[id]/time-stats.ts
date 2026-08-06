@@ -1,13 +1,6 @@
-import type { D1Database } from '@cloudflare/workers-types'
+import { json, type Env } from '../../_utils'
 
-interface Env { DB: D1Database }
 interface Context { env: Env; params: { id: string } }
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status, headers: { 'Content-Type': 'application/json' },
-  })
-}
 
 export const onRequestGet = async ({ env, params }: Context) => {
   try {

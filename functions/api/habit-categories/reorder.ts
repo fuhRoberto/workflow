@@ -1,15 +1,4 @@
-import type { D1Database } from '@cloudflare/workers-types'
-
-interface Env {
-  DB: D1Database
-}
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
+import { json, type Env } from '../_utils'
 
 export const onRequestPatch = async ({ env, request }: { env: Env; request: Request }) => {
   try {

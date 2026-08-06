@@ -1,20 +1,9 @@
-import type { D1Database } from '@cloudflare/workers-types'
-
-interface Env {
-  DB: D1Database
-}
+import { json, parseTags, type Env } from '../_utils'
 
 interface Context {
   env: Env
   request: Request
   params: { id: string }
-}
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
 }
 
 export const onRequestPut = async ({ env, request, params }: Context) => {
@@ -62,7 +51,7 @@ export const onRequestPut = async ({ env, request, params }: Context) => {
       .first() as Record<string, unknown> | null
 
     if (!row) return json({ error: 'update failed' }, 500)
-    const updated = { ...row, tags: (() => { try { return JSON.parse(row.tags as string || '[]') } catch { return [] } })() }
+    const updated = { ...row, tags: parseTags(row.tags as string) }
     return json({ habit: updated })
   } catch (e) {
     return json({ error: String(e) }, 500)

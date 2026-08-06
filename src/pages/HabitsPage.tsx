@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import type { Habit, HabitCategory } from '../types'
 import { calculateCurrentStreak, previousDay } from '../habits/streakUtils'
+import { api, isDesktop, todayUTC } from '../lib/api'
 
 type HabitLog = { date: string; count: number }
 type HabitWithLogs = Habit & { logs: HabitLog[] }
@@ -48,20 +49,6 @@ const MONTH_NAMES_LONG = [
   'Janvier','Février','Mars','Avril','Mai','Juin',
   'Juillet','Août','Septembre','Octobre','Novembre','Décembre',
 ]
-
-async function api<T>(url: string, opts?: RequestInit): Promise<T> {
-  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts })
-  if (!res.ok) throw new Error(await res.text())
-  return res.json() as Promise<T>
-}
-
-function todayUTC(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
-function isDesktop(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
-}
 
 function getLogCount(logs: HabitLog[], date: string): number {
   return logs.find(l => l.date === date)?.count ?? 0

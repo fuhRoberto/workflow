@@ -1,15 +1,4 @@
-import type { D1Database } from '@cloudflare/workers-types'
-
-interface Env {
-  DB: D1Database
-}
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
+import { json, parseTags, type Env } from './_utils'
 
 export const onRequestGet: (ctx: { env: Env }) => Promise<Response> = async ({ env }) => {
   try {
@@ -31,7 +20,7 @@ export const onRequestGet: (ctx: { env: Env }) => Promise<Response> = async ({ e
 
     const result = (habits.results as { id: string; tags: string }[]).map((h) => ({
       ...h,
-      tags: (() => { try { return JSON.parse(h.tags || '[]') } catch { return [] } })(),
+      tags: parseTags(h.tags),
       logs: logsByHabit[h.id] ?? [],
     }))
 
@@ -83,7 +72,7 @@ export const onRequestPost: (ctx: { env: Env; request: Request }) => Promise<Res
       .first() as Record<string, unknown> | null
 
     if (!row) return json({ error: 'insert failed' }, 500)
-    const result = { ...row, tags: (() => { try { return JSON.parse(row.tags as string || '[]') } catch { return [] } })() }
+    const result = { ...row, tags: parseTags(row.tags as string) }
     return json({ habit: result }, 201)
   } catch (e) {
     return json({ error: String(e) }, 500)
