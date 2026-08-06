@@ -74,9 +74,7 @@ function weeklyStreak(logs: HabitLog[], targetCount: number, today: string): num
   const completedWeeks = new Set(
     Object.entries(weekTotals).filter(([, total]) => total >= targetCount).map(([ws]) => ws)
   )
-  const d = new Date(today + 'T00:00:00Z')
-  const dow = (d.getUTCDay() + 6) % 7
-  d.setUTCDate(d.getUTCDate() - dow)
+  const d = new Date(weekStart(today) + 'T00:00:00Z')
   let streak = 0
   while (completedWeeks.has(d.toISOString().slice(0, 10))) {
     streak++
@@ -103,9 +101,7 @@ function liveWeeklyStreak(logs: HabitLog[], targetCount: number, today: string):
 
 function yearCompletionRate(logs: HabitLog[], targetCount: number, today: string, frequency: string = 'daily'): number {
   if (frequency === 'weekly') {
-    const end = new Date(today + 'T00:00:00Z')
-    const endDow = (end.getUTCDay() + 6) % 7
-    end.setUTCDate(end.getUTCDate() - endDow)
+    const end = new Date(weekStart(today) + 'T00:00:00Z')
     const weekTotals: Record<string, number> = {}
     for (const l of logs.filter(l => l.count > 0)) {
       const ws = weekStart(l.date)
@@ -190,9 +186,7 @@ function YearGrid({ logs, targetCount, today, weeks = 53 }: { logs: HabitLog[]; 
 }
 
 function WeekGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount: number; today: string }) {
-  const end = new Date(today + 'T00:00:00Z')
-  const endDow = (end.getUTCDay() + 6) % 7
-  end.setUTCDate(end.getUTCDate() - endDow)
+  const end = new Date(weekStart(today) + 'T00:00:00Z')
 
   const weekTotals: Record<string, number> = {}
   for (const l of logs.filter(l => l.count > 0)) {
