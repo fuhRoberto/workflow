@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import type { Habit, HabitCategory } from '../types'
 import { calculateCurrentStreak, previousDay } from '../habits/streakUtils'
-import { api, isDesktop, todayUTC } from '../lib/api'
+import { api, isDesktop, todayUTC, MONTH_NAMES } from '../lib/api'
 
 type HabitLog = { date: string; count: number }
 type HabitWithLogs = Habit & { logs: HabitLog[] }
@@ -44,11 +44,6 @@ const ICON_MAP: Record<string, LucideIcon> = {
 }
 
 const PRESET_ICONS = Object.entries(ICON_MAP).map(([name, Icon]) => ({ name, Icon }))
-
-const MONTH_NAMES_LONG = [
-  'Janvier','Février','Mars','Avril','Mai','Juin',
-  'Juillet','Août','Septembre','Octobre','Novembre','Décembre',
-]
 
 function getLogCount(logs: HabitLog[], date: string): number {
   return logs.find(l => l.date === date)?.count ?? 0
@@ -271,7 +266,7 @@ function HabitCalendar({
           <ChevronLeft size={14} />
         </button>
         <span className="text-sm font-medium text-zinc-200">
-          {MONTH_NAMES_LONG[month]} {year}
+          {MONTH_NAMES[month]} {year}
         </span>
         <button onClick={() => navigate(1)}
           className="p-1 rounded-lg hover:bg-zinc-800 text-gray-400 transition-colors">

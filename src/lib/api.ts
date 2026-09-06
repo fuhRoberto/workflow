@@ -11,3 +11,8 @@ export function isDesktop(): boolean {
 export function todayUTC(): string {
   return new Date().toISOString().slice(0, 10)
 }
+
+export const MONTH_NAMES = [
+  'Janvier','Février','Mars','Avril','Mai','Juin',
+  'Juillet','Août','Septembre','Octobre','Novembre','Décembre',
+]

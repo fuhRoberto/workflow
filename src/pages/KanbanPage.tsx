@@ -16,7 +16,7 @@ import {
 import type { Task, TaskColumn, TaskPriority } from '../types'
 import { groupByColumn, nextPosition, positionBetween } from '../kanban/kanbanUtils'
 import TagInput, { tagColor } from '../components/TagInput'
-import { api, isDesktop, todayUTC } from '../lib/api'
+import { api, isDesktop, todayUTC, MONTH_NAMES } from '../lib/api'
 
 const COLUMNS: { id: TaskColumn; label: string; color: string }[] = [
   { id: 'idea',        label: 'Idée',     color: '#a1a1aa' },
@@ -36,11 +36,6 @@ const PRIORITY_BG: Record<TaskPriority, string> = {
 const PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: 'Basse', medium: 'Moyenne', high: 'Haute',
 }
-
-const MONTH_NAMES = [
-  'Janvier','Février','Mars','Avril','Mai','Juin',
-  'Juillet','Août','Septembre','Octobre','Novembre','Décembre',
-]
 
 type FormData = {
   title: string
