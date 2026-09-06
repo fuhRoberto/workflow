@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import {
-  DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors,
-  closestCorners, type DragStartEvent, type DragEndEvent, type DragOverEvent,
+  DndContext, DragOverlay, closestCorners,
+  type DragStartEvent, type DragEndEvent, type DragOverEvent,
 } from '@dnd-kit/core'
 import {
   SortableContext, useSortable, verticalListSortingStrategy,
@@ -17,6 +17,7 @@ import type { Task, TaskColumn, TaskPriority } from '../types'
 import { groupByColumn, nextPosition, positionBetween } from '../kanban/kanbanUtils'
 import TagInput, { tagColor } from '../components/TagInput'
 import { api, isDesktop, todayUTC, MONTH_NAMES } from '../lib/api'
+import { useCardSensors } from '../lib/hooks'
 
 const COLUMNS: { id: TaskColumn; label: string; color: string }[] = [
   { id: 'idea',        label: 'Idée',     color: '#a1a1aa' },
@@ -695,10 +696,7 @@ export default function KanbanPage() {
 
   useEffect(() => { tasksRef.current = tasks }, [tasks])
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 10 } })
-  )
+  const sensors = useCardSensors()
 
   useEffect(() => {
     if (!contextMenu) return
@@ -741,7 +739,7 @@ export default function KanbanPage() {
 
   function handleContextMenu(e: React.MouseEvent) {
     e.preventDefault()
-    if (!window.matchMedia('(pointer: fine)').matches) return
+    if (!isDesktop()) return
     const taskEl = (e.target as HTMLElement).closest('[data-task-id]')
     const targetTaskId = taskEl?.getAttribute('data-task-id') ?? undefined
     setContextMenu({ x: e.clientX, y: e.clientY, targetTaskId })

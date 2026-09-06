@@ -1,4 +1,4 @@
-import { json, type Env } from './_utils'
+import { json, parseTags, type Env } from './_utils'
 
 export const onRequestGet = async ({ env }: { env: Env }) => {
   try {
@@ -18,7 +18,7 @@ export const onRequestGet = async ({ env }: { env: Env }) => {
 
     const result = (tasks.results as { id: string; tags: string }[]).map((t) => ({
       ...t,
-      tags: JSON.parse(t.tags || '[]') as string[],
+      tags: parseTags(t.tags),
       subtasks: subtasksByParent[t.id] ?? [],
     }))
 

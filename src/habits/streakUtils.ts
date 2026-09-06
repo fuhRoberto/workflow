@@ -1,16 +1,7 @@
-function toUTC(dateStr: string): Date {
-  const [y, m, d] = dateStr.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d))
-}
-
-function fmt(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
-
 export function previousDay(date: string): string {
-  const d = toUTC(date)
+  const d = new Date(date + 'T00:00:00Z')
   d.setUTCDate(d.getUTCDate() - 1)
-  return fmt(d)
+  return d.toISOString().slice(0, 10)
 }
 
 export function calculateCurrentStreak(dates: string[], today: string): number {

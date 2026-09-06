@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors,
+  DndContext, DragOverlay,
   type DragStartEvent, type DragEndEvent,
 } from '@dnd-kit/core'
 import {
@@ -18,6 +18,7 @@ import {
 import type { Habit, HabitCategory } from '../types'
 import { calculateCurrentStreak, previousDay } from '../habits/streakUtils'
 import { api, isDesktop, todayUTC, MONTH_NAMES } from '../lib/api'
+import { useCardSensors } from '../lib/hooks'
 
 type HabitLog = { date: string; count: number }
 type HabitWithLogs = Habit & { logs: HabitLog[] }
@@ -849,10 +850,7 @@ function CategoryManager({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [localCats, setLocalCats] = useState<HabitCategory[]>(categories)
   const [catError, setCatError] = useState<string | null>(null)
-  const catSensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 10 } })
-  )
+  const catSensors = useCardSensors()
 
   async function handleCreate() {
     if (!newName.trim()) return
@@ -1057,10 +1055,7 @@ export default function HabitsPage() {
 
   useEffect(() => { habitsRef.current = habits }, [habits])
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 10 } })
-  )
+  const sensors = useCardSensors()
 
   const loadHabits = useCallback(async () => {
     try {
@@ -1168,7 +1163,7 @@ export default function HabitsPage() {
 
   function handleHabitContextMenu(e: React.MouseEvent) {
     e.preventDefault()
-    if (!window.matchMedia('(pointer: fine)').matches) return
+    if (!isDesktop()) return
     const habitEl = (e.target as HTMLElement).closest('[data-habit-id]')
     const targetHabitId = habitEl?.getAttribute('data-habit-id') ?? undefined
     setHabitContextMenu({ x: e.clientX, y: e.clientY, targetHabitId })
