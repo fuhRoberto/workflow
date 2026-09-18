@@ -43,7 +43,6 @@ or assets — the unit suite only covers `src/habits/streakUtils` and `src/kanba
   `dark` class, drag handles, card-level stat lines). Need a rewrite, not trust. Unit tests are current.
 - `notes` table (migration 0003), `custom` frequency, habit `custom_days`/`reminder_time`:
   vestigial, still carried by DB + API, unused by the frontend.
-- README "Stats globales" section describes a panel that no longer exists.
 - No CI — deploy is Cloudflare's native Git integration.
 
 ## Agent skills

@@ -4,7 +4,7 @@ import {
   type DragStartEvent, type DragEndEvent,
 } from '@dnd-kit/core'
 import {
-  SortableContext, useSortable, verticalListSortingStrategy, rectSortingStrategy,
+  SortableContext, useSortable, verticalListSortingStrategy, rectSortingStrategy, arrayMove,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
@@ -61,15 +61,22 @@ function weekStart(dateStr: string): string {
   return d.toISOString().slice(0, 10)
 }
 
-function weeklyStreak(logs: HabitLog[], targetCount: number, today: string): number {
-  const weekTotals: Record<string, number> = {}
+// Number of distinct logged days per week, keyed by Monday.
+function weekTotals(logs: HabitLog[]): Record<string, number> {
+  const totals: Record<string, number> = {}
   for (const l of logs.filter(l => l.count > 0)) {
     const ws = weekStart(l.date)
-    weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
+    totals[ws] = (totals[ws] ?? 0) + 1
   }
-  const completedWeeks = new Set(
-    Object.entries(weekTotals).filter(([, total]) => total >= targetCount).map(([ws]) => ws)
-  )
+  return totals
+}
+
+function completedWeeksOf(logs: HabitLog[], targetCount: number): Set<string> {
+  return new Set(Object.entries(weekTotals(logs)).filter(([, total]) => total >= targetCount).map(([ws]) => ws))
+}
+
+function weeklyStreak(logs: HabitLog[], targetCount: number, today: string): number {
+  const completedWeeks = completedWeeksOf(logs, targetCount)
   const d = new Date(weekStart(today) + 'T00:00:00Z')
   let streak = 0
   while (completedWeeks.has(d.toISOString().slice(0, 10))) {
@@ -98,14 +105,7 @@ function liveWeeklyStreak(logs: HabitLog[], targetCount: number, today: string):
 function yearCompletionRate(logs: HabitLog[], targetCount: number, today: string, frequency: string = 'daily'): number {
   if (frequency === 'weekly') {
     const end = new Date(weekStart(today) + 'T00:00:00Z')
-    const weekTotals: Record<string, number> = {}
-    for (const l of logs.filter(l => l.count > 0)) {
-      const ws = weekStart(l.date)
-      weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
-    }
-    const completedWeeks = new Set(
-      Object.entries(weekTotals).filter(([, total]) => total >= targetCount).map(([ws]) => ws)
-    )
+    const completedWeeks = completedWeeksOf(logs, targetCount)
     let done = 0
     const cur = new Date(end)
     for (let i = 0; i < 52; i++) {
@@ -184,17 +184,13 @@ function YearGrid({ logs, targetCount, today, weeks = 53 }: { logs: HabitLog[]; 
 function WeekGrid({ logs, targetCount, today }: { logs: HabitLog[]; targetCount: number; today: string }) {
   const end = new Date(weekStart(today) + 'T00:00:00Z')
 
-  const weekTotals: Record<string, number> = {}
-  for (const l of logs.filter(l => l.count > 0)) {
-    const ws = weekStart(l.date)
-    weekTotals[ws] = (weekTotals[ws] ?? 0) + 1
-  }
+  const totals = weekTotals(logs)
   const weeks: { ws: string; count: number }[] = []
   for (let i = 51; i >= 0; i--) {
     const d = new Date(end)
     d.setUTCDate(d.getUTCDate() - i * 7)
     const ws = d.toISOString().slice(0, 10)
-    weeks.push({ ws, count: weekTotals[ws] ?? 0 })
+    weeks.push({ ws, count: totals[ws] ?? 0 })
   }
 
   return (
@@ -286,7 +282,6 @@ function HabitCalendar({
           if (ds === null) return <div key={i} />
           const count = getLogCount(habit.logs, ds)
           const done = habit.frequency === 'weekly' ? count >= 1 : count >= targetCount
-          const isPast = ds < today
           const isFuture = ds > today
           const isToday = ds === today
 
@@ -301,8 +296,7 @@ function HabitCalendar({
                 done ? 'bg-[#6366f1] text-white' :
                 targetCount > 1 && count > 0 ? gridCellColor(count, targetCount) + ' text-white' :
                 isToday ? 'ring-[1.5px] ring-inset ring-[#818cf8] text-[#a5b4fc] hover:bg-[#6366f1]/10' :
-                isPast ? 'text-zinc-400 hover:bg-zinc-800' :
-                'text-zinc-600 opacity-60 cursor-default',
+                'text-zinc-400 hover:bg-zinc-800',
               ].join(' ')}
             >
               <span>{new Date(ds + 'T00:00:00').getDate()}</span>
@@ -607,10 +601,7 @@ function SortableHabitCard({
   isJustAdded?: boolean
   isExiting?: boolean
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: habit.id,
-    data: { habit },
-  })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: habit.id })
   const targetCount = habit.target_count ?? 1
   const todayCount = getLogCount(habit.logs, today)
   const curWeek = weekStart(today)
@@ -848,7 +839,6 @@ function CategoryManager({
   const [editColor, setEditColor] = useState('')
   const [saving, setSaving] = useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
-  const [localCats, setLocalCats] = useState<HabitCategory[]>(categories)
   const [catError, setCatError] = useState<string | null>(null)
   const catSensors = useCardSensors()
 
@@ -861,7 +851,6 @@ function CategoryManager({
         body: JSON.stringify({ name: newName.trim(), color: newColor }),
       })
       onCreated(cat)
-      setLocalCats(prev => [...prev, cat])
       setNewName('')
     } catch (e) {
       setCatError(String(e))
@@ -878,7 +867,6 @@ function CategoryManager({
         body: JSON.stringify({ name: editName.trim(), color: editColor || undefined }),
       })
       onUpdated(cat)
-      setLocalCats(prev => prev.map(c => c.id === id ? cat : c))
       setEditingId(null)
       setEditColor('')
     } catch (e) {
@@ -899,7 +887,6 @@ function CategoryManager({
     try {
       await api(`/api/habit-categories/${id}`, { method: 'DELETE' })
       setConfirmDeleteId(null)
-      setLocalCats(prev => prev.filter(c => c.id !== id))
       onDeleted(id)
     } catch (e) {
       setConfirmDeleteId(null)
@@ -910,13 +897,10 @@ function CategoryManager({
   async function handleCatDragEnd(event: DragEndEvent) {
     const { active, over } = event
     if (!over || active.id === over.id) return
-    const fromIdx = localCats.findIndex(c => c.id === active.id)
-    const toIdx = localCats.findIndex(c => c.id === over.id)
+    const fromIdx = categories.findIndex(c => c.id === active.id)
+    const toIdx = categories.findIndex(c => c.id === over.id)
     if (fromIdx === -1 || toIdx === -1) return
-    const reordered = [...localCats]
-    const [moved] = reordered.splice(fromIdx, 1)
-    reordered.splice(toIdx, 0, moved)
-    setLocalCats(reordered)
+    const reordered = arrayMove(categories, fromIdx, toIdx)
     onReordered(reordered)
     try {
       await api('/api/habit-categories/reorder', {
@@ -924,7 +908,6 @@ function CategoryManager({
         body: JSON.stringify({ ids: reordered.map(c => c.id) }),
       })
     } catch (e) {
-      setLocalCats(categories)
       onReordered(categories)
       setCatError(String(e))
     }
@@ -944,13 +927,13 @@ function CategoryManager({
         )}
 
         <div className="flex-1 overflow-y-auto">
-          {localCats.length === 0 && (
+          {categories.length === 0 && (
             <p className="text-sm text-zinc-500 text-center py-4">Aucune catégorie</p>
           )}
           <DndContext sensors={catSensors} onDragEnd={handleCatDragEnd}>
-            <SortableContext items={localCats.map(c => c.id)} strategy={verticalListSortingStrategy}>
+            <SortableContext items={categories.map(c => c.id)} strategy={verticalListSortingStrategy}>
               <ul className="flex flex-col gap-1 mb-4">
-                {localCats.map(cat => (
+                {categories.map(cat => (
                   <SortableCategoryItem
                     key={cat.id}
                     cat={cat}
@@ -1033,7 +1016,7 @@ export default function HabitsPage() {
   const [error, setError] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [editingHabit, setEditingHabit] = useState<HabitWithLogs | null>(null)
-  const [detailHabit, setDetailHabit] = useState<HabitWithLogs | null>(null)
+  const [detailHabitId, setDetailHabitId] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [deleteHabitTarget, setDeleteHabitTarget] = useState<HabitWithLogs | null>(null)
   const [habitContextMenu, setHabitContextMenu] = useState<{ x: number; y: number; targetHabitId?: string } | null>(null)
@@ -1091,7 +1074,6 @@ export default function HabitsPage() {
     setHabits(prev => prev.map(h =>
       h.id === habitId ? { ...h, logs: updateLogs(h.logs) } : h
     ))
-    setDetailHabit(prev => prev?.id === habitId ? { ...prev, logs: updateLogs(prev.logs) } : prev)
 
     try {
       if (count === 0) {
@@ -1115,7 +1097,6 @@ export default function HabitsPage() {
           body: JSON.stringify({ ...data, tags: [], category_id: data.category_id || null }),
         })
         setHabits(prev => prev.map(h => h.id === editingHabit.id ? { ...r.habit, logs: h.logs } : h))
-        setDetailHabit(prev => prev?.id === editingHabit.id ? { ...r.habit, logs: prev.logs } : prev)
       } else {
         const position = habits.length > 0 ? Math.min(...habits.map(h => h.position)) - 1000 : 0
         const r = await api<{ habit: Habit }>('/api/habits', {
@@ -1143,7 +1124,7 @@ export default function HabitsPage() {
     const target = deleteHabitTarget
     if (!target) return
     setDeleteHabitTarget(null)
-    setDetailHabit(null)
+    setDetailHabitId(null)
     setExitingIds(prev => new Set(prev).add(target.id))
     setTimeout(async () => {
       setHabits(prev => prev.filter(h => h.id !== target.id))
@@ -1183,9 +1164,7 @@ export default function HabitsPage() {
     const toIdx = freshHabits.findIndex(h => h.id === over.id)
     if (fromIdx === -1 || toIdx === -1) return
 
-    const reordered = [...freshHabits]
-    const [moved] = reordered.splice(fromIdx, 1)
-    reordered.splice(toIdx, 0, moved)
+    const reordered = arrayMove(freshHabits, fromIdx, toIdx)
 
     const updated = reordered.map((h, i) => ({ ...h, position: (i + 1) * 1000 }))
     setHabits(updated)
@@ -1214,6 +1193,7 @@ export default function HabitsPage() {
     }
     return getLogCount(h.logs, today) >= target
   }).length
+  const detailHabit = habits.find(h => h.id === detailHabitId)
   const habitsSubtitle = habits.length > 0 ? `${doneTodayCount}/${habits.length} complétées aujourd'hui` : 'Aucune habitude'
 
   if (loading) return (
@@ -1292,7 +1272,7 @@ export default function HabitsPage() {
                   habit={habit}
                   today={today}
                   onSetCount={setHabitCount}
-                  onCardClick={() => setDetailHabit(habit)}
+                  onCardClick={() => setDetailHabitId(habit.id)}
                   categoryColor={categories.find(c => c.id === habit.category_id)?.color}
                   isJustAdded={habit.id === justAddedId}
                   isExiting={exitingIds.has(habit.id)}
@@ -1320,11 +1300,11 @@ export default function HabitsPage() {
 
       {detailHabit && (
         <HabitDetailModal
-          habit={habits.find(h => h.id === detailHabit.id) ?? detailHabit}
+          habit={detailHabit}
           today={today}
-          onClose={() => setDetailHabit(null)}
+          onClose={() => setDetailHabitId(null)}
           onEdit={() => {
-            setEditingHabit(habits.find(h => h.id === detailHabit.id) ?? detailHabit)
+            setEditingHabit(detailHabit)
             setFormOpen(true)
           }}
           onSetCount={(date, count) => setHabitCount(detailHabit.id, date, count)}
@@ -1387,13 +1367,11 @@ export default function HabitsPage() {
           {habitContextMenu.targetHabitId && (() => {
             const habit = habits.find(h => h.id === habitContextMenu.targetHabitId)
             return habit ? (
-              <>
-                <button
-                  className="w-full text-left px-3 py-2 text-sm text-zinc-200 select-none hover:bg-zinc-800 focus:outline-none focus-visible:bg-zinc-800 transition-colors"
-                  onClick={() => { setEditingHabit(habit); setFormOpen(true); setHabitContextMenu(null) }}>
-                  Modifier
-                </button>
-              </>
+              <button
+                className="w-full text-left px-3 py-2 text-sm text-zinc-200 select-none hover:bg-zinc-800 focus:outline-none focus-visible:bg-zinc-800 transition-colors"
+                onClick={() => { setEditingHabit(habit); setFormOpen(true); setHabitContextMenu(null) }}>
+                Modifier
+              </button>
             ) : null
           })()}
         </div>

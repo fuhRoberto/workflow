@@ -471,7 +471,7 @@ function TaskCard({
             <span className="flex-1 h-1 rounded-full bg-white/8 overflow-hidden ml-1 block">
               <span
                 className="block h-full rounded-full bg-[#6366f1]"
-                style={{ width: subtasks.length ? `${Math.round(doneSubtasks / subtasks.length * 100)}%` : '0%' }}
+                style={{ width: `${Math.round(doneSubtasks / subtasks.length * 100)}%` }}
               />
             </span>
           </button>
@@ -585,7 +585,7 @@ function Column({
 }) {
   const { setNodeRef, isOver } = useSortable({
     id: col.id,
-    data: { isColumn: true, column_id: col.id },
+    data: { isColumn: true },
   })
 
   return (
@@ -747,24 +747,24 @@ export default function KanbanPage() {
 
   async function saveTask(data: FormData) {
     const { subtaskDrafts: drafts, ...taskData } = data
+    async function createSubtasks(parentId: string) {
+      const subs: Task[] = []
+      for (const title of drafts ?? []) {
+        const sr = await api<{ task: Task }>('/api/tasks', {
+          method: 'POST',
+          body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: parentId, tags: [], position: 0 }),
+        })
+        subs.push(sr.task)
+      }
+      return subs
+    }
     try {
       if (editingTask) {
         const r = await api<{ task: Task }>(`/api/tasks/${editingTask.id}`, {
           method: 'PUT',
           body: JSON.stringify(taskData),
         })
-        let updatedSubtasks = editingTask.subtasks ?? []
-        if (drafts?.length) {
-          const newSubs: Task[] = []
-          for (const title of drafts) {
-            const sr = await api<{ task: Task }>('/api/tasks', {
-              method: 'POST',
-              body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: editingTask.id, tags: [], position: 0 }),
-            })
-            newSubs.push(sr.task)
-          }
-          updatedSubtasks = [...updatedSubtasks, ...newSubs]
-        }
+        const updatedSubtasks = [...(editingTask.subtasks ?? []), ...await createSubtasks(editingTask.id)]
         setTasks(prev => prev.map(t => t.id === editingTask.id ? { ...r.task, subtasks: updatedSubtasks } : t))
       } else {
         const position = nextPosition(tasks.filter(t => t.column_id === taskData.column_id))
@@ -772,23 +772,11 @@ export default function KanbanPage() {
           method: 'POST',
           body: JSON.stringify({ ...taskData, position }),
         })
-        if (drafts?.length) {
-          const subtasks: Task[] = []
-          for (const title of drafts) {
-            const sr = await api<{ task: Task }>('/api/tasks', {
-              method: 'POST',
-              body: JSON.stringify({ title, column_id: 'todo', priority: 'medium', parent_task_id: r.task.id, tags: [], position: 0 }),
-            })
-            subtasks.push(sr.task)
-          }
-          setTasks(prev => [...prev, { ...r.task, subtasks }])
-        } else {
-          setTasks(prev => [...prev, r.task])
-        }
+        const subtasks = await createSubtasks(r.task.id)
+        setTasks(prev => [...prev, subtasks.length ? { ...r.task, subtasks } : r.task])
         setJustAddedId(r.task.id)
         setTimeout(() => setJustAddedId(id => id === r.task.id ? null : id), 220)
       }
-      window.dispatchEvent(new CustomEvent('workflow-data-changed'))
       setFormOpen(false)
       setEditingTask(null)
     } catch (e) {
@@ -811,7 +799,6 @@ export default function KanbanPage() {
       try {
         await api(`/api/tasks/${target.id}`, { method: 'DELETE' })
         setTasks(prev => prev.filter(t => t.id !== target.id))
-        window.dispatchEvent(new CustomEvent('workflow-data-changed'))
       } catch (e) {
         setError(String(e))
       } finally {

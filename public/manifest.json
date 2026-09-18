@@ -1,7 +1,7 @@
 {
   "name": "Workflow",
   "short_name": "Workflow",
-  "description": "Habitudes, tâches, notes",
+  "description": "Habitudes, tâches",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1c1c1e",

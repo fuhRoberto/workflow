@@ -13,23 +13,23 @@ Personal productivity app — habit tracker and Kanban board. Built for personal
 - Streak en jours (`j`) ou semaines (`s`) selon la fréquence, avec logique live (la semaine/journée en cours compte même si pas encore terminée)
 
 **Visualisation**
-- YearGrid heatmap — 26 sem. mobile, 53 sem. desktop ; shading progressif pour les habitudes multi-count, couleur pleine binaire pour les hebdomadaires
+- YearGrid heatmap — 26 sem. sur les cartes, 53 sem. dans le modal détail ; shading progressif pour les habitudes multi-count, couleur pleine binaire pour les hebdomadaires
 - WeekGrid (52 cellules par semaine, shading progressif) — affiché dans le modal détail pour les habitudes hebdomadaires
 - Calendrier mensuel : log manuel par jour (toggle ou compteur), navigation mois par mois
 - Taux de complétion annuel (%)
 
-**Stats globales**
-- Taux de complétion du jour, moyenne 30 jours, meilleure streak, record all-time
+**Stats**
+- Nombre d'habitudes complétées aujourd'hui (sous-titre de la page)
 
 **Organisation**
 - Catégories avec couleur personnalisée et réordonnage drag-and-drop
-- Icône Lucide par habitude (20 presets)
-- Description libre, tags
+- Icône Lucide par habitude (24 presets)
+- Description libre
 - Drag-and-drop pour réordonner les habitudes ; nouvelle habitude → haut de liste
 - Clic carte → modal détail (WeekGrid + calendrier + stats)
 
 **Interactions**
-- Clic droit → menu contextuel (nouvelle habitude / modifier / supprimer)
+- Clic droit → menu contextuel (nouvelle habitude / modifier) ; suppression depuis le formulaire
 - Modal confirmation avant suppression
 - Optimistic UI sur les toggles, rollback sur erreur
 - Drag-and-drop full-card (pas de poignée dédiée) : appui long sur mobile, clic-glisser sur desktop
