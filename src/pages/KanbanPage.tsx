@@ -936,9 +936,6 @@ export default function KanbanPage() {
         <div className="flex items-start justify-end gap-2.5">
           <h1 className="sr-only">Tâches</h1>
           <div className="page-actions">
-            <button className="wf-btn primary-action" aria-label="Nouvelle tâche" onClick={() => openAdd('todo')}>
-              <Plus size={17} /><span>Nouvelle tâche</span>
-            </button>
             <div className="header-priorities" role="group" aria-label="Priorité">
               <span className="toolbar-label">Priorité</span>
               {(['low', 'medium', 'high'] as const).map(p => (
@@ -956,6 +953,9 @@ export default function KanbanPage() {
                 </button>
               ))}
             </div>
+            <button className="wf-btn primary-action" aria-label="Nouvelle tâche" onClick={() => openAdd('todo')}>
+              <Plus size={17} /><span>Nouvelle tâche</span>
+            </button>
           </div>
         </div>
       </div>

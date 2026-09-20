@@ -55,11 +55,14 @@ try {
       const action = await page.locator('.page-actions > .primary-action').boundingBox()
       const inline = await page.locator(path === 'habits' ? '.habit-summary' : '.header-priorities').boundingBox()
       assert.ok(Math.abs(action.y + action.height / 2 - inline.y - inline.height / 2) < 1, 'header controls share a center line')
-      assert.ok(path === 'habits' ? inline.x + inline.width <= action.x : inline.x >= action.x + action.width, 'header control order')
+      const controls = await page.locator('.page-actions').boundingBox()
+      assert.ok(Math.abs(inline.x - controls.x) < 1, 'progress and priorities align to the far left')
+      assert.ok(Math.abs(action.x + action.width - controls.x - controls.width) < 1, 'create button aligns to the far right')
       if (width >= 768) {
         const navigation = await nav.boundingBox()
-        const controls = await page.locator('.page-actions').boundingBox()
-        assert.ok(navigation.x + navigation.width <= controls.x, 'navigation does not overlap header controls')
+        const rightAction = await page.locator('.page-actions > button').first().boundingBox()
+        assert.ok(inline.x + inline.width <= navigation.x, 'left controls do not overlap navigation')
+        assert.ok(navigation.x + navigation.width <= rightAction.x, 'navigation does not overlap right actions')
       }
       if (path === 'kanban') {
         for (const id of ['idea', 'todo', 'in_progress', 'done', 'archived']) {
