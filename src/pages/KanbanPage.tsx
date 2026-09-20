@@ -939,25 +939,25 @@ export default function KanbanPage() {
             <button className="wf-btn primary-action" aria-label="Nouvelle tâche" onClick={() => openAdd('todo')}>
               <Plus size={17} /><span>Nouvelle tâche</span>
             </button>
+            <div className="header-priorities" role="group" aria-label="Priorité">
+              <span className="toolbar-label">Priorité</span>
+              {(['low', 'medium', 'high'] as const).map(p => (
+                <button key={p} aria-pressed={priorityFilter.has(p)} onClick={() => setPriorityFilter(prev => {
+                  const next = new Set(prev)
+                  if (next.has(p)) next.delete(p); else next.add(p)
+                  return next
+                })}
+                  className={`wf-tab flex-none px-2.5 py-[5px] rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                    priorityFilter.has(p)
+                      ? 'bg-[#0071e3] text-white'
+                      : 'bg-soft border border-line text-muted'
+                  }`}>
+                  {PRIORITY_LABELS[p]}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-      <div className="page-toolbar scrollbar-none">
-        <span className="toolbar-label">Priorité</span>
-        {(['low', 'medium', 'high'] as const).map(p => (
-          <button key={p} aria-pressed={priorityFilter.has(p)} onClick={() => setPriorityFilter(prev => {
-            const next = new Set(prev)
-            if (next.has(p)) next.delete(p); else next.add(p)
-            return next
-          })}
-            className={`wf-tab flex-none px-2.5 py-[5px] rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
-              priorityFilter.has(p)
-                ? 'bg-[#0071e3] text-white'
-                : 'bg-soft border border-line text-muted'
-            }`}>
-            {PRIORITY_LABELS[p]}
-          </button>
-        ))}
       </div>
       {allTags.length > 0 && (
         <div className="page-toolbar scrollbar-none">

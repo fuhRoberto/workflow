@@ -52,6 +52,15 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${path}: overflow at ${width}`)
       const nav = page.getByRole('navigation')
       assert.equal(await nav.getByRole('link', { name: title }).getAttribute('aria-current'), 'page')
+      const action = await page.locator('.page-actions > .primary-action').boundingBox()
+      const inline = await page.locator(path === 'habits' ? '.habit-summary' : '.header-priorities').boundingBox()
+      assert.ok(Math.abs(action.y + action.height / 2 - inline.y - inline.height / 2) < 1, 'header controls share a center line')
+      assert.ok(path === 'habits' ? inline.x + inline.width <= action.x : inline.x >= action.x + action.width, 'header control order')
+      if (width >= 768) {
+        const navigation = await nav.boundingBox()
+        const controls = await page.locator('.page-actions').boundingBox()
+        assert.ok(navigation.x + navigation.width <= controls.x, 'navigation does not overlap header controls')
+      }
       if (path === 'kanban') {
         for (const id of ['idea', 'todo', 'in_progress', 'done', 'archived']) {
           const column = page.locator(`[data-column-id="${id}"]`)

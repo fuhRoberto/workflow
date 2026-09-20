@@ -1215,6 +1215,16 @@ export default function HabitsPage() {
         <div className="flex items-start justify-end">
           <h1 className="sr-only">Habitudes</h1>
           <div className="page-actions">
+            {habits.length > 0 && (
+              <section className="habit-summary" aria-label="Progression des habitudes">
+                <span className="summary-icon"><Check size={20} /></span>
+                <div className="summary-copy">
+                  <p>{habitsSubtitle}</p>
+                </div>
+                <progress value={doneTodayCount} max={habits.length} aria-label={habitsSubtitle} />
+                <p className="summary-count">{doneTodayCount}<span> / {habits.length}</span></p>
+              </section>
+            )}
             <button onClick={() => setShowCategoryManager(true)}
               title="Catégories"
               aria-label="Catégories" className="wf-btn secondary-action">
@@ -1229,17 +1239,6 @@ export default function HabitsPage() {
           </div>
         </div>
       </div>
-
-      {habits.length > 0 && (
-        <section className="habit-summary" aria-label="Progression des habitudes">
-          <span className="summary-icon"><Check size={20} /></span>
-          <div className="summary-copy">
-            <p>{habitsSubtitle}</p>
-          </div>
-          <progress value={doneTodayCount} max={habits.length} aria-label={habitsSubtitle} />
-          <p className="summary-count">{doneTodayCount}<span> / {habits.length}</span></p>
-        </section>
-      )}
 
       {categories.length > 0 && (
         <div className="page-toolbar scrollbar-none">
