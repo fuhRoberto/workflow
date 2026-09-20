@@ -20,15 +20,15 @@ import { api, isDesktop, todayUTC, MONTH_NAMES } from '../lib/api'
 import { useCardSensors } from '../lib/hooks'
 
 const COLUMNS: { id: TaskColumn; label: string; color: string }[] = [
-  { id: 'idea',        label: 'Idée',     color: '#a1a1aa' },
-  { id: 'todo',        label: 'À faire',  color: '#60a5fa' },
-  { id: 'in_progress', label: 'En cours', color: '#facc15' },
-  { id: 'done',        label: 'Fait',     color: '#4ade80' },
+  { id: 'idea',        label: 'Idée',     color: '#737b87' },
+  { id: 'todo',        label: 'À faire',  color: '#0071e3' },
+  { id: 'in_progress', label: 'En cours', color: '#a16b00' },
+  { id: 'done',        label: 'Fait',     color: '#21834b' },
   { id: 'archived',    label: 'Archivé',  color: '#6b6b72' },
 ]
 
 const PRIORITY_ACCENT: Record<TaskPriority, string> = {
-  low: '#60a5fa', medium: '#eab308', high: '#f87171',
+  low: '#185ca4', medium: '#865900', high: '#b42332',
 }
 const PRIORITY_BG: Record<TaskPriority, string> = {
   low: 'rgba(59,130,246,.16)', medium: 'rgba(234,179,8,.16)', high: 'rgba(248,113,113,.16)',
@@ -72,24 +72,24 @@ function SelectField<T extends string>({
 
   return (
     <div ref={ref} className="relative">
-      <p className="text-[11px] text-[#8b8b93] font-semibold uppercase tracking-[.04em] mb-1.5">{label}</p>
+      <p className="text-[11px] text-muted font-semibold uppercase tracking-[.04em] mb-1.5">{label}</p>
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between border border-white/[.09] rounded-xl px-[13px] py-2.5 text-sm bg-white/[.04] text-[#f4f4f5] outline-none hover:border-white/20 transition-colors"
+        className="w-full flex items-center justify-between border border-line rounded-xl px-[13px] py-2.5 text-sm bg-soft text-ink outline-none hover:border-line transition-colors"
       >
         <span>{current?.label}</span>
-        <ChevronDown size={12} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={12} className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="dropdown-in absolute top-full left-0 right-0 mt-1 bg-[#1c1c22] border border-white/[.09] rounded-xl shadow-lg z-20 overflow-hidden">
+        <div className="dropdown-in absolute top-full left-0 right-0 mt-1 bg-surface border border-line rounded-xl shadow-lg z-20 overflow-hidden">
           {options.map(opt => (
             <button
               key={opt.value}
               type="button"
               onClick={() => { onChange(opt.value); setOpen(false) }}
-              className={`w-full text-left px-3 py-2.5 text-sm hover:bg-white/6 flex items-center justify-between transition-colors
-                ${opt.value === value ? 'text-[#6366f1]' : 'text-zinc-200'}`}
+              className={`w-full text-left px-3 py-2.5 text-sm hover:bg-soft flex items-center justify-between transition-colors
+                ${opt.value === value ? 'text-[#0071e3]' : 'text-ink'}`}
             >
               {opt.label}
               {opt.value === value && <Check size={12} />}
@@ -161,39 +161,39 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
         ref={triggerRef}
         type="button"
         onClick={handleToggle}
-        className="w-full flex items-center justify-between border border-white/[.09] rounded-xl px-[13px] py-2.5 text-sm bg-white/[.04] outline-none hover:border-white/20 transition-colors"
+        className="w-full flex items-center justify-between border border-line rounded-xl px-[13px] py-2.5 text-sm bg-soft outline-none hover:border-line transition-colors"
       >
-        <span className={value ? 'text-zinc-100' : 'text-zinc-500'}>
+        <span className={value ? 'text-ink' : 'text-muted'}>
           {displayValue || 'Choisir une date'}
         </span>
         {value ? (
           <button type="button" onClick={e => { e.stopPropagation(); onChange('') }}
-            className="text-gray-400 hover:text-zinc-300 p-0.5">
+            className="text-muted hover:text-ink p-0.5">
             <X size={11} />
           </button>
         ) : (
-          <ChevronDown size={11} className="text-gray-400" />
+          <ChevronDown size={11} className="text-muted" />
         )}
       </button>
 
       {open && panelStyle && createPortal(
-        <div ref={panelRef} className="dropdown-in fixed bg-[#1c1c22] border border-white/[.09] rounded-xl shadow-xl z-[200] p-3" style={panelStyle}>
+        <div ref={panelRef} className="dropdown-in fixed bg-surface border border-line rounded-xl shadow-xl z-[200] p-3" style={panelStyle}>
           <div className="flex items-center justify-between mb-2">
-            <button type="button" onClick={() => navigate(-1)}
-              className="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors">
+            <button type="button" aria-label="Mois précédent" onClick={() => navigate(-1)}
+              className="p-1 rounded-lg hover:bg-soft text-muted transition-colors">
               <ChevronLeft size={13} />
             </button>
-            <span className="text-xs font-medium text-zinc-200">
+            <span className="text-xs font-medium text-ink">
               {MONTH_NAMES[month]} {year}
             </span>
-            <button type="button" onClick={() => navigate(1)}
-              className="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 transition-colors">
+            <button type="button" aria-label="Mois suivant" onClick={() => navigate(1)}
+              className="p-1 rounded-lg hover:bg-soft text-muted transition-colors">
               <ChevronRight size={13} />
             </button>
           </div>
           <div className="grid grid-cols-7 mb-1">
             {['L','M','M','J','V','S','D'].map((d, i) => (
-              <div key={i} className="text-center text-[9px] text-zinc-500 py-0.5">{d}</div>
+              <div key={i} className="text-center text-[9px] text-muted py-0.5">{d}</div>
             ))}
           </div>
           <div className="grid grid-cols-7 gap-0.5">
@@ -210,10 +210,10 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
                   className={[
                     'aspect-square rounded-lg flex items-center justify-center text-xs transition-colors',
                     isSelected
-                      ? 'bg-[#6366f1] text-white font-medium'
+                      ? 'bg-[#0071e3] text-white font-medium'
                       : isToday
-                      ? 'ring-1 ring-[#6366f1] text-[#6366f1] font-medium hover:bg-[#6366f1]/10'
-                      : 'text-zinc-300 hover:bg-zinc-800',
+                      ? 'ring-1 ring-[#0071e3] text-[#0071e3] font-medium hover:bg-[#0071e3]/10'
+                      : 'text-ink hover:bg-soft',
                   ].join(' ')}
                 >
                   {d}
@@ -223,7 +223,7 @@ function DatePickerField({ value, onChange }: { value: string; onChange: (v: str
           </div>
           {value && (
             <button type="button" onClick={() => { onChange(''); setOpen(false) }}
-              className="w-full mt-2 text-[10px] text-gray-400 hover:text-red-400 transition-colors py-1">
+              className="w-full mt-2 text-[10px] text-muted hover:text-red-400 transition-colors py-1">
               Effacer la date
             </button>
           )}
@@ -269,31 +269,31 @@ function TaskForm({
     try { await onSave({ ...form, subtaskDrafts }) } finally { setSaving(false) }
   }
 
-  const fieldClass = "border border-white/[.09] rounded-xl px-[13px] py-2.5 text-sm outline-none focus:border-[#6366f1] bg-white/[.04] text-[#f4f4f5]"
+  const fieldClass = "border border-line rounded-xl px-[13px] py-2.5 text-sm outline-none focus:border-[#0071e3] bg-soft text-ink"
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-end md:items-center justify-center z-50 modal-overlay"
       onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-[rgba(28,28,34,.78)] backdrop-blur-[32px] backdrop-saturate-[1.8] rounded-t-[28px] md:rounded-[28px] border border-white/[.14] w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
+      <div className="bg-glass backdrop-blur-[32px] backdrop-saturate-[1.8] rounded-t-[28px] md:rounded-[28px] border border-line w-full max-w-md p-5 shadow-xl max-h-[90dvh] overflow-y-auto modal-sheet">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#fafafa]">
+          <h2 className="text-[17px] font-bold tracking-[-0.02em] text-ink">
             {initial?.id ? 'Modifier la tâche' : 'Nouvelle tâche'}
           </h2>
-          <button onClick={onClose} className="wf-btn bg-white/6 rounded-[9px] p-[7px] text-[#c7c7cf] transition-transform">
+          <button onClick={onClose} aria-label="Fermer" className="wf-btn bg-soft rounded-[9px] p-[7px] text-ink transition-transform">
             <X size={14} />
           </button>
         </div>
 
         <div className="flex flex-col gap-3">
           <input
-            autoFocus={isDesktop()} placeholder="Titre"
+            autoFocus={isDesktop()} aria-label="Titre" placeholder="Titre"
             value={form.title}
             onChange={(e) => setForm(f => ({ ...f, title: e.target.value }))}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
             className={fieldClass}
           />
           <textarea
-            placeholder="Description"
+            aria-label="Description" placeholder="Description"
             value={form.description}
             onChange={(e) => setForm(f => ({ ...f, description: e.target.value }))}
             rows={2}
@@ -303,11 +303,11 @@ function TaskForm({
           <TagInput tags={form.tags} onChange={(tags) => setForm(f => ({ ...f, tags }))} />
 
           <div>
-            <p className="text-[11px] text-[#8b8b93] font-semibold uppercase tracking-[.04em] mb-1.5">Sous-tâches</p>
+            <p className="text-[11px] text-muted font-semibold uppercase tracking-[.04em] mb-1.5">Sous-tâches</p>
             {subtaskDrafts.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-1.5">
                 {subtaskDrafts.map((s, i) => (
-                  <span key={i} className="flex items-center gap-1 text-[11px] px-2 py-[3px] rounded-full bg-white/8 text-[#d4d4d8]">
+                  <span key={i} className="flex items-center gap-1 text-[11px] px-2 py-[3px] rounded-full bg-soft text-ink">
                     {s}
                     <button type="button" onClick={() => setSubtaskDrafts(prev => prev.filter((_, j) => j !== i))} className="opacity-60 hover:opacity-100 leading-none">×</button>
                   </span>
@@ -330,7 +330,7 @@ function TaskForm({
               <button
                 type="button"
                 onClick={() => addSubtaskDraft(subtaskInput)}
-                className="wf-btn shrink-0 px-3.5 py-2.5 rounded-xl bg-white/8 text-[#d4d4d8] text-sm transition-transform">
+                className="wf-btn shrink-0 px-3.5 py-2.5 rounded-xl bg-soft text-ink text-sm transition-transform">
                 +
               </button>
             </div>
@@ -356,7 +356,7 @@ function TaskForm({
           </div>
 
           <div>
-            <p className="text-[11px] text-[#8b8b93] font-semibold uppercase tracking-[.04em] mb-1.5">Date limite</p>
+            <p className="text-[11px] text-muted font-semibold uppercase tracking-[.04em] mb-1.5">Date limite</p>
             {desktop ? (
               <DatePickerField value={form.due_date} onChange={(v) => setForm(f => ({ ...f, due_date: v }))} />
             ) : (
@@ -370,11 +370,11 @@ function TaskForm({
 
         <div className="flex gap-2 mt-5">
           <button onClick={onClose}
-            className="wf-btn flex-1 py-3 rounded-[13px] border border-white/10 bg-white/[.04] text-sm font-semibold text-[#a1a1aa] transition-transform">
+            className="wf-btn flex-1 py-3 rounded-[13px] border border-line bg-soft text-sm font-semibold text-muted transition-transform">
             Annuler
           </button>
           <button disabled={!form.title.trim() || saving} onClick={handleSave}
-            className="wf-btn flex-1 py-3 rounded-[13px] bg-[#6366f1] text-white text-sm font-bold shadow-[0_2px_6px_rgba(0,0,0,.4)] disabled:opacity-40 transition-transform">
+            className="wf-btn flex-1 py-3 rounded-[13px] bg-[#0071e3] text-white text-sm font-bold shadow-[0_2px_6px_rgba(30,50,80,.08)] disabled:opacity-40 transition-transform">
             {saving ? '…' : 'Enregistrer'}
           </button>
         </div>
@@ -382,7 +382,7 @@ function TaskForm({
         {initial?.id && onDeleteRequest && (
           <button
             onClick={onDeleteRequest}
-            className="w-full mt-3 py-2.5 rounded-[10px] text-[13.5px] font-semibold text-[#f87171] transition-colors">
+            className="w-full mt-3 py-2.5 rounded-[10px] text-[13.5px] font-semibold text-[#b42332] transition-colors">
             <Trash2 size={13} className="inline mr-1" />
             Supprimer la tâche
           </button>
@@ -414,14 +414,14 @@ function TaskCard({
 
   return (
     <div data-task-id={task.id}
-      className={`wf-card bg-[#15151a] border border-white/8 rounded-[18px] p-3.5 select-none cursor-grab transition-transform duration-150
+      className={`wf-card bg-surface border border-line rounded-[22px] p-5 select-none cursor-grab transition-transform duration-150
         ${isDragging ? 'rotate-1 opacity-80' : ''}
         ${isJustAdded ? 'card-enter' : ''} ${isExiting ? 'card-exit' : ''}`}>
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-[15px] font-[650] text-[#f5f5f7] leading-[1.28]">{task.title}</p>
+          <p className="text-[15px] font-[650] text-ink leading-[1.28]">{task.title}</p>
           {task.description && (
-            <p className="text-xs text-[#8b8b93] mt-0.5 break-words">{task.description}</p>
+            <p className="text-xs text-muted mt-0.5 break-words">{task.description}</p>
           )}
         </div>
         <div className="flex flex-col gap-0.5 shrink-0">
@@ -429,14 +429,14 @@ function TaskCard({
             onPointerDown={e => e.stopPropagation()}
             onClick={() => onEdit(task)}
             aria-label="Modifier"
-            className="wf-btn p-[5px] text-[#a1a1aa] transition-transform">
+            className="wf-btn p-[5px] text-muted transition-transform">
             <Pencil size={12} />
           </button>
           <button
             onPointerDown={e => e.stopPropagation()}
             onClick={() => onShowStats(task)}
             aria-label="Statistiques"
-            className="wf-btn p-[5px] text-[#a1a1aa] transition-transform">
+            className="wf-btn p-[5px] text-muted transition-transform">
             <Clock size={12} />
           </button>
         </div>
@@ -448,7 +448,7 @@ function TaskCard({
         </span>
         {task.due_date && (
           <span className={`text-[10.5px] px-2 py-[3px] rounded-[6px] font-semibold whitespace-nowrap shrink-0
-            ${overdue ? 'bg-[rgba(239,68,68,.16)] text-[#f87171]' : 'bg-white/6 text-[#9a9aa2]'}`}>
+            ${overdue ? 'bg-[rgba(239,68,68,.16)] text-[#b42332]' : 'bg-soft text-muted'}`}>
             {task.due_date}
           </span>
         )}
@@ -460,17 +460,17 @@ function TaskCard({
       </div>
 
       {subtasks.length > 0 && (
-        <div className="mt-2.5 pt-2.5 border-t border-white/[.07]">
+        <div className="mt-2.5 pt-2.5 border-t border-line">
           <button
             onPointerDown={e => e.stopPropagation()}
             onClick={() => setSubtaskExpanded(v => !v)}
-            className="flex items-center gap-1.5 text-[11px] text-[#8b8b93] font-medium w-full transition-colors"
+            className="flex items-center gap-1.5 text-[11px] text-muted font-medium w-full transition-colors"
           >
             {subtaskExpanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
             Sous-tâches ({doneSubtasks}/{subtasks.length})
-            <span className="flex-1 h-1 rounded-full bg-white/8 overflow-hidden ml-1 block">
+            <span className="flex-1 h-1 rounded-full bg-soft overflow-hidden ml-1 block">
               <span
-                className="block h-full rounded-full bg-[#6366f1]"
+                className="block h-full rounded-full bg-[#0071e3]"
                 style={{ width: `${Math.round(doneSubtasks / subtasks.length * 100)}%` }}
               />
             </span>
@@ -482,9 +482,9 @@ function TaskCard({
                 <div key={sub.id} className="flex items-center gap-2">
                   <button
                     onPointerDown={e => e.stopPropagation()}
-                    onClick={() => onSubtaskToggle?.(sub)}
+                    aria-label={`Terminer ${sub.title}`} aria-pressed={sub.column_id === 'done'} onClick={() => onSubtaskToggle?.(sub)}
                     className={`wf-btn w-3.5 h-3.5 rounded-[4px] border-2 flex items-center justify-center shrink-0 transition-colors
-                      ${sub.column_id === 'done' ? 'bg-[#6366f1] border-[#6366f1]' : 'border-white/[.16] hover:border-white/40'}`}
+                      ${sub.column_id === 'done' ? 'bg-[#0071e3] border-[#0071e3]' : 'border-line hover:border-line'}`}
                   >
                     {sub.column_id === 'done' && (
                       <svg viewBox="0 0 10 8" className="w-2 h-2">
@@ -492,7 +492,7 @@ function TaskCard({
                       </svg>
                     )}
                   </button>
-                  <span className={`text-xs flex-1 min-w-0 ${sub.column_id === 'done' ? 'line-through text-[#5a5a62]' : 'text-[#d4d4d8]'}`}>
+                  <span className={`text-xs flex-1 min-w-0 ${sub.column_id === 'done' ? 'line-through text-muted' : 'text-ink'}`}>
                     {sub.title}
                   </span>
                 </div>
@@ -510,7 +510,7 @@ function TaskCard({
                     }
                   }}
                   placeholder="Ajouter…"
-                  className="flex-1 min-w-0 text-xs border border-zinc-700 rounded px-2 py-1 outline-none focus:border-[#6366f1] bg-zinc-800 text-zinc-300 placeholder-zinc-600"
+                  className="flex-1 min-w-0 text-xs border border-line rounded px-2 py-1 outline-none focus:border-[#0071e3] bg-soft text-ink placeholder-muted"
                 />
                 <button
                   type="button"
@@ -521,7 +521,7 @@ function TaskCard({
                       setNewSubtask('')
                     }
                   }}
-                  className="shrink-0 text-xs px-2 py-1 rounded bg-zinc-700 text-zinc-300 hover:bg-zinc-600 transition-colors">
+                  className="shrink-0 text-xs px-2 py-1 rounded bg-soft text-ink hover:bg-soft transition-colors">
                   +
                 </button>
               </div>
@@ -589,25 +589,30 @@ function Column({
   })
 
   return (
-    <div className="flex flex-col rounded-xl w-full md:min-w-[260px] md:w-[260px] md:shrink-0"
+    <div className="board-column"
       ref={setNodeRef}
       data-column-id={col.id}>
-      <div className="flex items-center gap-2 px-1 pb-2">
+      <div className="column-heading">
         <span className="w-2 h-2 rounded-full flex-none" style={{ backgroundColor: col.color }} />
-        <span className="text-[13.5px] font-[650] text-[#e4e4e7] tracking-[-0.01em]">
+        <span className="text-[13.5px] font-[650] text-ink tracking-[-0.01em]">
           {col.label}
         </span>
-        <span className="text-xs text-[#6b6b72] font-semibold ml-auto">{tasks.length}</span>
+        <span className="text-xs text-muted font-semibold ml-auto">{tasks.length}</span>
         <button onClick={() => onAdd(col.id)}
           aria-label={`Ajouter dans ${col.label}`}
-          className="wf-btn bg-white/6 border border-white/8 w-[22px] h-[22px] rounded-[7px] flex items-center justify-center transition-transform">
-          <Plus size={12} className="text-[#c7c7cf]" />
+          className="wf-btn bg-surface border border-line w-8 h-8 rounded-full flex items-center justify-center transition-transform">
+          <Plus size={12} className="text-ink" />
         </button>
       </div>
 
       <SortableContext items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
         <div className={`flex flex-col gap-2 min-h-[60px] rounded-[14px] p-1.5 transition-colors
-          ${isOver ? 'bg-[#6366f1]/10 shadow-[inset_0_0_0_1.5px_rgba(99,102,241,.5)]' : ''}`}>
+          ${isOver ? 'bg-[#0071e3]/10 shadow-[inset_0_0_0_1.5px_rgba(0,113,227,.5)]' : ''}`}>
+          {tasks.length === 0 && (
+            <button className="column-empty" onClick={() => onAdd(col.id)} aria-label={`Créer une tâche dans ${col.label}`}>
+              <Plus size={14} /> Ajouter une tâche
+            </button>
+          )}
           {tasks.map(t => (
             <SortableTaskCard
               key={t.id}
@@ -650,22 +655,22 @@ function TimeStatsModal({ task, onClose }: { task: Task; onClose: () => void }) 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center z-50 p-4 modal-overlay"
       onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="bg-[#16161c] rounded-[20px] w-full max-w-sm p-5 shadow-[0_12px_32px_rgba(0,0,0,.4)] modal-centered">
+      <div className="bg-surface rounded-[20px] w-full max-w-sm p-5 shadow-[0_12px_32px_rgba(30,50,80,.08)] modal-centered">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[15px] font-bold tracking-[-0.01em] text-[#fafafa]">Temps par colonne</h2>
-          <button onClick={onClose} className="wf-btn bg-white/6 rounded-[9px] p-[7px] text-[#c7c7cf] transition-transform"><X size={14}/></button>
+          <h2 className="text-[15px] font-bold tracking-[-0.01em] text-ink">Temps par colonne</h2>
+          <button onClick={onClose} aria-label="Fermer" className="wf-btn bg-soft rounded-[9px] p-[7px] text-ink transition-transform"><X size={14}/></button>
         </div>
-        <p className="text-xs text-[#6b6b72] mb-4 truncate">{task.title}</p>
+        <p className="text-xs text-muted mb-4 truncate">{task.title}</p>
         {loading ? (
-          <p className="text-sm text-gray-400 text-center py-4">Chargement…</p>
+          <p className="text-sm text-muted text-center py-4">Chargement…</p>
         ) : !stats || Object.keys(stats).length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-4">Pas encore de données</p>
+          <p className="text-sm text-muted text-center py-4">Pas encore de données</p>
         ) : (
           <div className="flex flex-col gap-2.5">
             {COLUMNS.filter(c => stats[c.id] !== undefined).map(col => (
               <div key={col.id} className="flex items-center justify-between">
-                <span className="text-xs px-2.5 py-[3px] rounded-full font-bold bg-white/6" style={{ color: col.color }}>{col.label}</span>
-                <span className="text-sm font-[650] text-[#e4e4e7]">{formatDuration(stats[col.id])}</span>
+                <span className="text-xs px-2.5 py-[3px] rounded-full font-bold bg-soft" style={{ color: col.color }}>{col.label}</span>
+                <span className="text-sm font-[650] text-ink">{formatDuration(stats[col.id])}</span>
               </div>
             ))}
           </div>
@@ -923,44 +928,51 @@ export default function KanbanPage() {
 
   if (loading) return (
     <div className="flex items-center justify-center h-full">
-      <div className="w-8 h-8 border-2 border-zinc-700 border-t-indigo-500 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-2 border-line border-t-[#0071e3] rounded-full animate-spin" />
     </div>
   )
 
   return (
-    <div className="flex flex-col h-full overflow-hidden" onContextMenu={handleContextMenu}>
-      <div className="px-5 pt-3.5 pb-3 shrink-0">
+    <div className="workspace-page" onContextMenu={handleContextMenu}>
+      <div className="page-heading">
+        <p className="page-eyebrow">L’essentiel, à votre rythme</p>
         <div className="flex items-start justify-between gap-2.5">
           <div>
-            <h1 className="text-[30px] font-[750] tracking-[-0.03em] text-[#fafafa] m-0 leading-[1.05]">Tâches</h1>
-            <p className="text-[13px] text-[#8b8b93] mt-1 font-medium">{kanbanSubtitle}</p>
+            <h1 className="page-title">Tâches</h1>
+            <p className="page-description">De l’idée à l’accompli. {kanbanSubtitle}.</p>
           </div>
-          <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto scrollbar-none pt-1.5 max-w-[60%]">
-            {(['low', 'medium', 'high'] as const).map(p => (
-              <button key={p} onClick={() => setPriorityFilter(prev => {
-                const next = new Set(prev)
-                if (next.has(p)) next.delete(p); else next.add(p)
-                return next
-              })}
-                className={`wf-tab flex-none px-2.5 py-[5px] rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                  priorityFilter.has(p)
-                    ? 'bg-[#6366f1] text-white'
-                    : 'bg-white/[.045] border border-white/8 text-[#a8a8b0]'
-                }`}>
-                {PRIORITY_LABELS[p]}
-              </button>
-            ))}
+          <div className="page-actions">
+            <button className="wf-btn primary-action" aria-label="Nouvelle tâche" onClick={() => openAdd('todo')}>
+              <Plus size={17} /><span>Nouvelle tâche</span>
+            </button>
           </div>
         </div>
       </div>
+      <div className="page-toolbar scrollbar-none">
+        <span className="toolbar-label">Priorité</span>
+        {(['low', 'medium', 'high'] as const).map(p => (
+          <button key={p} aria-pressed={priorityFilter.has(p)} onClick={() => setPriorityFilter(prev => {
+            const next = new Set(prev)
+            if (next.has(p)) next.delete(p); else next.add(p)
+            return next
+          })}
+            className={`wf-tab flex-none px-2.5 py-[5px] rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              priorityFilter.has(p)
+                ? 'bg-[#0071e3] text-white'
+                : 'bg-soft border border-line text-muted'
+            }`}>
+            {PRIORITY_LABELS[p]}
+          </button>
+        ))}
+      </div>
       {allTags.length > 0 && (
-        <div className="flex gap-1.5 px-5 pb-3.5 overflow-x-auto scrollbar-none shrink-0">
+        <div className="page-toolbar scrollbar-none">
           {allTags.map(tag => (
-            <button key={tag} onClick={() => setTagFilter(prev => prev === tag ? null : tag)}
+            <button key={tag} aria-pressed={tagFilter === tag} onClick={() => setTagFilter(prev => prev === tag ? null : tag)}
               className={`wf-tab flex-none border px-2.5 py-1 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-colors ${
                 tagFilter === tag
                   ? `border-transparent ${tagColor(tag)}`
-                  : 'border-white/8 text-[#8b8b93]'
+                  : 'border-line text-muted'
               }`}>
               {tag}
             </button>
@@ -980,7 +992,7 @@ export default function KanbanPage() {
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
-          <div className="flex flex-col md:flex-row gap-4 p-4 pb-28 md:pb-4 items-start min-h-full mx-auto max-w-screen-xl md:justify-center">
+          <div className="board">
             {COLUMNS.map(col => (
               <Column
                 key={col.id}
@@ -1016,12 +1028,12 @@ export default function KanbanPage() {
 
       {deleteTarget && (
         <div className="fixed inset-0 bg-black/45 backdrop-blur-md flex items-center justify-center z-50 p-4 modal-overlay">
-          <div className="bg-[#16161c] rounded-[20px] p-6 w-80 shadow-[0_12px_32px_rgba(0,0,0,.4)] text-[#fafafa] modal-centered">
+          <div className="bg-surface rounded-[20px] p-6 w-80 shadow-[0_12px_32px_rgba(30,50,80,.08)] text-ink modal-centered">
             <h3 className="text-[16px] font-bold tracking-[-0.01em] mb-2">Supprimer cette tâche ?</h3>
-            <p className="text-[13.5px] text-[#8b8b93] mb-5">Cette action est irréversible.</p>
+            <p className="text-[13.5px] text-muted mb-5">Cette action est irréversible.</p>
             <div className="flex gap-2.5">
               <button onClick={() => setDeleteTarget(null)}
-                className="wf-btn flex-1 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-[#a1a1aa] transition-transform">
+                className="wf-btn flex-1 py-2.5 rounded-xl border border-line text-sm font-semibold text-muted transition-transform">
                 Annuler
               </button>
               <button onClick={confirmDeleteTask}
@@ -1040,9 +1052,9 @@ export default function KanbanPage() {
       {contextMenu && (
         <div
           style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x }}
-          className="z-50 bg-zinc-900 border border-zinc-800 rounded-lg shadow-xl overflow-hidden min-w-[160px] context-menu-in">
+          className="z-50 bg-surface border border-line rounded-lg shadow-xl overflow-hidden min-w-[160px] context-menu-in">
           <button
-            className="w-full text-left px-3 py-2 text-sm text-zinc-200 select-none hover:bg-zinc-800 focus:outline-none focus-visible:bg-zinc-800 transition-colors"
+            className="w-full text-left px-3 py-2 text-sm text-ink select-none hover:bg-soft focus:outline-none focus-visible:bg-soft transition-colors"
             onClick={() => { openAdd('todo'); setContextMenu(null) }}>
             Nouvelle tâche
           </button>
@@ -1050,7 +1062,7 @@ export default function KanbanPage() {
             const task = tasks.find(t => t.id === contextMenu.targetTaskId)
             return task ? (
               <button
-                className="w-full text-left px-3 py-2 text-sm text-zinc-200 select-none hover:bg-zinc-800 focus:outline-none focus-visible:bg-zinc-800 transition-colors"
+                className="w-full text-left px-3 py-2 text-sm text-ink select-none hover:bg-soft focus:outline-none focus-visible:bg-soft transition-colors"
                 onClick={() => { setEditingTask(task); setFormOpen(true); setContextMenu(null) }}>
                 Modifier la tâche
               </button>

@@ -6,9 +6,13 @@ import KanbanPage from './pages/KanbanPage'
 export default function App() {
   return (
     <HashRouter>
-      <div className="flex h-screen overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div className="app-shell">
+        <a href="#main-content" className="skip-link" onClick={event => {
+          event.preventDefault()
+          document.getElementById('main-content')?.focus()
+        }}>Aller au contenu</a>
         <Sidebar />
-        <main className="flex-1 overflow-auto">
+        <main id="main-content" className="app-main" tabIndex={-1}>
           <Routes>
             <Route path="/" element={<Navigate to="/habits" replace />} />
             <Route path="/habits" element={<HabitsPage />} />

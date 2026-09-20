@@ -2,12 +2,12 @@ import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 
 const TAG_PALETTE = [
-  'bg-[rgba(59,130,246,0.16)] text-[#93c5fd]',
-  'bg-[rgba(168,85,247,0.16)] text-[#d8b4fe]',
-  'bg-[rgba(34,197,94,0.16)] text-[#86efac]',
-  'bg-[rgba(249,115,22,0.16)] text-[#fdba74]',
-  'bg-[rgba(236,72,153,0.16)] text-[#f9a8d4]',
-  'bg-[rgba(20,184,166,0.16)] text-[#5eead4]',
+  'bg-[rgba(59,130,246,0.16)] text-[#185ca4]',
+  'bg-[rgba(168,85,247,0.16)] text-[#7432a8]',
+  'bg-[rgba(34,197,94,0.16)] text-[#207544]',
+  'bg-[rgba(249,115,22,0.16)] text-[#9a480e]',
+  'bg-[rgba(236,72,153,0.16)] text-[#a52969]',
+  'bg-[rgba(20,184,166,0.16)] text-[#08746b]',
 ]
 
 export function tagColor(tag: string): string {
@@ -26,9 +26,9 @@ export default function TagInput({ tags, onChange }: { tags: string[]; onChange:
 
   return (
     <div>
-      <p className="text-xs text-zinc-400 mb-1">Tags</p>
+      <p className="text-xs text-muted mb-1">Tags</p>
       <div
-        className="flex flex-wrap gap-1.5 min-h-[36px] border border-zinc-700 rounded-lg px-2 py-1.5 cursor-text bg-zinc-800 hover:border-zinc-600 transition-colors"
+        className="flex flex-wrap gap-1.5 min-h-[36px] border border-line rounded-lg px-2 py-1.5 cursor-text bg-soft hover:border-line transition-colors"
         onClick={() => inputRef.current?.focus()}
       >
         {tags.map(tag => (
@@ -45,7 +45,7 @@ export default function TagInput({ tags, onChange }: { tags: string[]; onChange:
         <input
           ref={inputRef}
           placeholder={tags.length === 0 ? 'Ajouter un tag…' : ''}
-          className="flex-1 min-w-[80px] text-xs outline-none bg-transparent text-zinc-300 placeholder-zinc-600"
+          className="flex-1 min-w-[80px] text-xs outline-none bg-transparent text-ink placeholder-muted"
           onKeyDown={(e) => {
             const input = e.target as HTMLInputElement
             if (e.key === 'Enter' || e.key === ',') {
