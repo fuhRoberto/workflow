@@ -46,6 +46,9 @@ try {
     for (const [path, title] of [['habits', 'Habitudes'], ['kanban', 'Tâches']]) {
       await page.goto(`http://127.0.0.1:5173/#/${path}`)
       await page.getByRole('heading', { name: title, exact: true }).waitFor()
+      assert.equal(await page.locator('h1').getAttribute('class'), 'sr-only')
+      assert.equal(await page.locator('.brand, .page-description, .page-eyebrow').count(), 0)
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark')
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${path}: overflow at ${width}`)
       const nav = page.getByRole('navigation')
       assert.equal(await nav.getByRole('link', { name: title }).getAttribute('aria-current'), 'page')

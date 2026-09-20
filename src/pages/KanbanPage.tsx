@@ -20,15 +20,15 @@ import { api, isDesktop, todayUTC, MONTH_NAMES } from '../lib/api'
 import { useCardSensors } from '../lib/hooks'
 
 const COLUMNS: { id: TaskColumn; label: string; color: string }[] = [
-  { id: 'idea',        label: 'Idée',     color: '#737b87' },
+  { id: 'idea',        label: 'Idée',     color: '#a1a8b4' },
   { id: 'todo',        label: 'À faire',  color: '#0071e3' },
-  { id: 'in_progress', label: 'En cours', color: '#a16b00' },
-  { id: 'done',        label: 'Fait',     color: '#21834b' },
-  { id: 'archived',    label: 'Archivé',  color: '#6b6b72' },
+  { id: 'in_progress', label: 'En cours', color: '#e7b84c' },
+  { id: 'done',        label: 'Fait',     color: '#64ce91' },
+  { id: 'archived',    label: 'Archivé',  color: '#969daa' },
 ]
 
 const PRIORITY_ACCENT: Record<TaskPriority, string> = {
-  low: '#185ca4', medium: '#865900', high: '#b42332',
+  low: '#93c5fd', medium: '#f2cc75', high: '#ff929c',
 }
 const PRIORITY_BG: Record<TaskPriority, string> = {
   low: 'rgba(59,130,246,.16)', medium: 'rgba(234,179,8,.16)', high: 'rgba(248,113,113,.16)',
@@ -382,7 +382,7 @@ function TaskForm({
         {initial?.id && onDeleteRequest && (
           <button
             onClick={onDeleteRequest}
-            className="w-full mt-3 py-2.5 rounded-[10px] text-[13.5px] font-semibold text-[#b42332] transition-colors">
+            className="w-full mt-3 py-2.5 rounded-[10px] text-[13.5px] font-semibold text-[#ff929c] transition-colors">
             <Trash2 size={13} className="inline mr-1" />
             Supprimer la tâche
           </button>
@@ -448,7 +448,7 @@ function TaskCard({
         </span>
         {task.due_date && (
           <span className={`text-[10.5px] px-2 py-[3px] rounded-[6px] font-semibold whitespace-nowrap shrink-0
-            ${overdue ? 'bg-[rgba(239,68,68,.16)] text-[#b42332]' : 'bg-soft text-muted'}`}>
+            ${overdue ? 'bg-[rgba(239,68,68,.16)] text-[#ff929c]' : 'bg-soft text-muted'}`}>
             {task.due_date}
           </span>
         )}
@@ -727,8 +727,6 @@ export default function KanbanPage() {
   useEffect(() => { loadTasks() }, [loadTasks])
 
   const allTags = Array.from(new Set(tasks.flatMap(t => t.tags))).sort()
-  const activeTaskCount = tasks.filter(t => t.column_id !== 'done' && t.column_id !== 'archived').length
-  const kanbanSubtitle = `${activeTaskCount} tâche${activeTaskCount !== 1 ? 's' : ''} active${activeTaskCount !== 1 ? 's' : ''}`
 
   let filtered = tasks
   if (priorityFilter.size > 0) filtered = filtered.filter(t => priorityFilter.has(t.priority))
@@ -935,12 +933,8 @@ export default function KanbanPage() {
   return (
     <div className="workspace-page" onContextMenu={handleContextMenu}>
       <div className="page-heading">
-        <p className="page-eyebrow">L’essentiel, à votre rythme</p>
-        <div className="flex items-start justify-between gap-2.5">
-          <div>
-            <h1 className="page-title">Tâches</h1>
-            <p className="page-description">De l’idée à l’accompli. {kanbanSubtitle}.</p>
-          </div>
+        <div className="flex items-start justify-end gap-2.5">
+          <h1 className="sr-only">Tâches</h1>
           <div className="page-actions">
             <button className="wf-btn primary-action" aria-label="Nouvelle tâche" onClick={() => openAdd('todo')}>
               <Plus size={17} /><span>Nouvelle tâche</span>

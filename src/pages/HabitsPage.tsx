@@ -295,7 +295,7 @@ function HabitCalendar({
                 isFuture ? 'opacity-20 cursor-default' :
                 done ? 'bg-[#0071e3] text-white' :
                 targetCount > 1 && count > 0 ? gridCellColor(count, targetCount) + ' text-white' :
-                isToday ? 'ring-[1.5px] ring-inset ring-[#0071e3] text-[#0062c4] hover:bg-[#0071e3]/10' :
+                isToday ? 'ring-[1.5px] ring-inset ring-[#0071e3] text-[#8ac2ff] hover:bg-[#0071e3]/10' :
                 'text-muted hover:bg-soft',
               ].join(' ')}
             >
@@ -337,7 +337,7 @@ function HabitDetailModal({
         <div className="flex items-start gap-3 p-5 pb-3">
           <div className="w-[52px] h-[52px] rounded-[18px] border border-line flex items-center justify-center shrink-0" style={{ background: 'rgba(0,113,227,.16)' }}>
             {HabitIcon
-              ? <HabitIcon size={24} className="text-[#0062c4]" />
+              ? <HabitIcon size={24} className="text-[#8ac2ff]" />
               : <span className="text-lg font-bold text-muted">{habit.name.slice(0, 1).toUpperCase()}</span>
             }
           </div>
@@ -354,7 +354,7 @@ function HabitDetailModal({
                 <span className="text-[11px] text-muted font-semibold bg-soft px-2 py-[3px] rounded-full">{targetCount}×/{habit.frequency === 'weekly' ? 'semaine' : 'jour'}</span>
               )}
               {streak > 0 && (
-                <span className="flex items-center gap-[3px] text-xs text-[#a34d0b] font-bold">
+                <span className="flex items-center gap-[3px] text-xs text-[#ffb36b] font-bold">
                   <Flame size={12} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
                 </span>
               )}
@@ -580,7 +580,7 @@ function HabitForm({
 
         {initial && onDeleteRequest && (
           <button onClick={onDeleteRequest}
-            className="w-full mt-3 py-2.5 rounded-[10px] text-[13.5px] font-semibold text-[#b42332] transition-colors">
+            className="w-full mt-3 py-2.5 rounded-[10px] text-[13.5px] font-semibold text-[#ff929c] transition-colors">
             <Trash2 size={13} className="inline mr-1" />
             Supprimer l'habitude
           </button>
@@ -647,7 +647,7 @@ function SortableHabitCard({
 
         <div className="relative w-[46px] h-[46px] shrink-0">
           <svg width="46" height="46" viewBox="0 0 46 46" className="absolute inset-0 -rotate-90">
-            <circle cx="23" cy="23" r={RING_RADIUS} fill="none" stroke="rgba(30,55,80,.10)" strokeWidth="3" />
+            <circle cx="23" cy="23" r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,.10)" strokeWidth="3" />
             <circle cx="23" cy="23" r={RING_RADIUS} fill="none" stroke="#0071e3" strokeWidth="3" strokeLinecap="round"
               strokeDasharray={RING_CIRCUMFERENCE}
               strokeDashoffset={RING_CIRCUMFERENCE - RING_CIRCUMFERENCE * ringPct}
@@ -659,7 +659,7 @@ function SortableHabitCard({
             style={{ background: done ? 'rgba(0,113,227,.16)' : 'rgba(0,113,227,.06)' }}
           >
             {HabitIcon
-              ? <HabitIcon size={18} className={done ? 'text-[#0062c4]' : 'text-muted'} />
+              ? <HabitIcon size={18} className={done ? 'text-[#8ac2ff]' : 'text-muted'} />
               : <span className="text-sm font-bold text-muted">{habit.name.slice(0, 1).toUpperCase()}</span>
             }
           </div>
@@ -671,7 +671,7 @@ function SortableHabitCard({
             <p className="text-[15.5px] font-[650] text-ink truncate">{habit.name}</p>
           </div>
           {streak > 0 && (
-            <p className="text-xs text-[#a34d0b] flex items-center gap-0.5 mt-0.5">
+            <p className="text-xs text-[#ffb36b] flex items-center gap-0.5 mt-0.5">
               <Flame size={10} />{streak}{habit.frequency === 'weekly' ? 's' : 'j'}
             </p>
           )}
@@ -1212,12 +1212,8 @@ export default function HabitsPage() {
   return (
     <div className="workspace-page" onContextMenu={handleHabitContextMenu}>
       <div className="page-heading">
-        <p className="page-eyebrow">Votre quotidien, en mieux</p>
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="page-title">Habitudes</h1>
-            <p className="page-description">De petits gestes. De belles avancées.</p>
-          </div>
+        <div className="flex items-start justify-end">
+          <h1 className="sr-only">Habitudes</h1>
           <div className="page-actions">
             <button onClick={() => setShowCategoryManager(true)}
               title="Catégories"
@@ -1238,7 +1234,6 @@ export default function HabitsPage() {
         <section className="habit-summary" aria-label="Progression des habitudes">
           <span className="summary-icon"><Check size={20} /></span>
           <div className="summary-copy">
-            <strong>Un jour à la fois.</strong>
             <p>{habitsSubtitle}</p>
           </div>
           <progress value={doneTodayCount} max={habits.length} aria-label={habitsSubtitle} />
